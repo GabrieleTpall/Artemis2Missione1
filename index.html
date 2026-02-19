@@ -1,0 +1,3149 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>ARTEMIS II</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#000;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+#shell{position:fixed;inset:0}
+.scene{position:absolute;inset:0;display:none}
+.scene.active{display:block}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+/* Mobile stability */
+html,body{height:100dvh}
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
+</style>
+<script>
+(function(){
+  function setVH(){
+    var h = window.innerHeight || document.documentElement.clientHeight || 0;
+    document.documentElement.style.setProperty('--vh', (h*0.01)+'px');
+  }
+  setVH();
+  window.addEventListener('resize', setVH, {passive:true});
+  window.addEventListener('orientationchange', setVH, {passive:true});
+})();
+</script>
+</head>
+<body>
+<div id="shell">
+  <div class="scene active" id="scene-intro">
+    <iframe id="frame-intro" sandbox="allow-scripts allow-pointer-lock allow-same-origin" srcdoc=""></iframe>
+  </div>
+  <div class="scene" id="scene-mission3">
+    <iframe id="frame-mission3" sandbox="allow-scripts allow-pointer-lock allow-same-origin" srcdoc=""></iframe>
+  </div>
+  <div class="scene" id="scene-mission4">
+    <iframe id="frame-mission4" sandbox="allow-scripts allow-pointer-lock allow-same-origin" srcdoc=""></iframe>
+  </div>
+  <div class="scene" id="scene-mission5">
+    <iframe id="frame-mission5" sandbox="allow-scripts allow-pointer-lock allow-same-origin" srcdoc=""></iframe>
+  </div>
+
+  <div class="scene" id="scene-end">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;">
+      <div style="width:min(520px,92vw);background:rgba(20,24,35,.92);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.55);padding:18px 16px;color:#eaf2ff;">
+        <div style="font-weight:800;letter-spacing:.06em;font-size:22px;margin-bottom:10px">Missione compiuta</div>
+        <div style="line-height:1.35;font-size:14px;color:rgba(234,242,255,.9)">
+          Orion è in assetto. La traiettoria è stabile. Houston respira di nuovo.<br>
+          <b>Benvenuto nella Generazione Artemis.</b>
+        </div>
+        <button id="btnReplay" style="margin-top:14px;width:100%;padding:12px 14px;border-radius:14px;border:0;background:linear-gradient(180deg,#6aa7ff,#3b6cff);color:#071225;font-weight:800;font-size:16px">Rigioca</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<template id="tpl-intro"><!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Artemis II – Intro 3 Finestre</title>
+  <style>
+    html,body{height:100%;margin:0}
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:
+        radial-gradient(900px 520px at 25% 20%, rgba(120,170,255,.22), transparent 60%),
+        radial-gradient(700px 520px at 75% 80%, rgba(255,180,120,.18), transparent 60%),
+        linear-gradient(135deg, rgba(30,40,90,.35), rgba(20,10,40,.35)),
+        #070914;
+      padding:12px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:#0b1020;
+    }
+
+    /* finestra più stretta per mobile */
+    .panel{
+      max-width: 420px;
+      width: 100%;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.20);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* decorazioni colorate */
+    .panel::before{
+      content:"";
+      position:absolute;
+      inset:-120px -120px auto auto;
+      width: 240px;
+      height: 240px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, rgba(80,170,255,.55), rgba(80,170,255,0));
+      transform: rotate(12deg);
+      pointer-events:none;
+    }
+    .panel::after{
+      content:"";
+      position:absolute;
+      inset:auto auto -160px -160px;
+      width: 280px;
+      height: 280px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 60% 40%, rgba(255,170,90,.55), rgba(255,170,90,0));
+      pointer-events:none;
+    }
+
+    .hidden{display:none}
+
+    .header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: .3px;
+      color: rgba(11,16,32,0.88);
+      background: rgba(11,16,32,0.06);
+      border: 1px solid rgba(11,16,32,0.08);
+      white-space: nowrap;
+    }
+
+    .logo{
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(80,170,255,.20), rgba(255,170,90,.18));
+      border: 1px solid rgba(11,16,32,0.10);
+      display:grid;
+      place-items:center;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.55);
+      flex: 0 0 auto;
+    }
+
+    /* “disegno” semplice stile Kerbal */
+    svg{display:block}
+    .kStroke{stroke: rgba(11,16,32,0.92); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; fill: none;}
+    .kFill{fill: rgba(11,16,32,0.08); stroke: rgba(11,16,32,0.88); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;}
+
+    h1{
+      margin: 6px 0 10px;
+      font-size: 18px;
+      font-weight: 950;
+      line-height: 1.15;
+      position: relative;
+      z-index: 1;
+      color: rgba(11,16,32,0.95);
+    }
+
+    p{
+      font-size: 14px;
+      line-height: 1.45;
+      margin: 0 0 10px;
+      color: rgba(11,16,32,0.82);
+      position: relative;
+      z-index: 1;
+    }
+
+    .mission-title{
+      font-weight: 950;
+      margin-top: 10px;
+      font-size: 14px;
+      color: rgba(11,16,32,0.95);
+      position: relative;
+      z-index: 1;
+    }
+
+    .miniCard{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(11,16,32,0.04);
+      border: 1px solid rgba(11,16,32,0.08);
+      margin-top: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .miniIcon{
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.70);
+      border: 1px solid rgba(11,16,32,0.10);
+      display:grid;
+      place-items:center;
+      flex:0 0 auto;
+    }
+
+    .btnRow{
+      margin-top: 12px;
+      display:flex;
+      gap:10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn{
+      flex:1;
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(11,16,32,0.10);
+      background: linear-gradient(135deg, rgba(80,170,255,.24), rgba(255,170,90,.20));
+      color: rgba(11,16,32,0.92);
+      font-weight: 950;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform .06s ease, filter .18s ease;
+      touch-action: manipulation;
+    }
+
+    .btn:hover{filter: brightness(1.03)}
+    .btn:active{transform: translateY(1px) scale(0.995)}
+
+    .subnote{
+      font-size: 12px;
+      opacity: .75;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- FINESTRA 1 -->
+<div id="panel1" class="panel">
+  <div class="header">
+    <div class="tag">ARTEMIS II • INTRO</div>
+    <div class="logo" aria-hidden="true">
+      <!-- logo: razzo + luna (kerbal‑style) -->
+      <svg width="26" height="26" viewBox="0 0 26 26">
+        <path class="kFill" d="M13 4c3 2 5 5 5 8s-2 6-5 8c-3-2-5-5-5-8s2-6 5-8z"></path>
+        <circle class="kStroke" cx="18" cy="8" r="3"></circle>
+        <path class="kStroke" d="M7 20l-2 1 1-2"></path>
+        <path class="kStroke" d="M19 20l2 1-1-2"></path>
+      </svg>
+    </div>
+  </div>
+
+  <h1>Benvenuto Nella Missione Artemis II.</h1>
+
+  <p>
+    Tra pochi giorni la Nasa lancerà la Missione Artemis II, Quattro astronauti viaggeranno a bordo della capsula Orion verso la Luna, compiendo un'orbita intorno al nostro satellite naturale senza però atterrare sulla sua superficie.
+  </p>
+
+  <p>
+    Si tratta di un momento storico perché sarà la prima volta dal 1972, dall'epoca delle missioni Apollo, che esseri umani si spingeranno così lontano dalla Terra. la NASA vuole verificare che tutti i sistemi della capsula Orion e del potente razzo SLS funzionino perfettamente
+  </p>
+
+  <div class="btnRow">
+    <button class="btn" id="toPanel2">Continua</button>
+  </div>
+  <div class="subnote">Suggerimento: pensa come una sala controllo, non come un pilota.</div>
+</div>
+
+
+<!-- FINESTRA 2 -->
+<div id="panel2" class="panel hidden">
+  <div class="header">
+    <div class="tag">GENERAZIONE ARTEMIS</div>
+    <div class="logo" aria-hidden="true">
+      <!-- logo: checklist + semaforo -->
+      <svg width="26" height="26" viewBox="0 0 26 26">
+        <rect class="kFill" x="6" y="5" width="12" height="16" rx="3"></rect>
+        <path class="kStroke" d="M9 10l1.2 1.3L12.8 9"></path>
+        <path class="kStroke" d="M9 15l1.2 1.3L12.8 14"></path>
+        <rect class="kFill" x="19" y="8" width="3" height="10" rx="1.5"></rect>
+      </svg>
+    </div>
+  </div>
+
+  
+<h1>Generazione Artemis</h1>
+
+<p>
+  Sei parte della generazione Artemis? Dimostralo!!! Completa le 2 missioni di test del Lancio, preparando il terreno alle prossime: il ritorno umano sulla superficie lunare.
+</p>
+
+<div class="miniCard">
+  <div class="miniIcon">
+    <svg width="22" height="22" viewBox="0 0 26 26">
+      <path class="kStroke" d="M5 22h16"></path>
+      <path class="kFill" d="M8 21V10h7v11"></path>
+      <path class="kStroke" d="M16 21l5-7"></path>
+    </svg>
+  </div>
+  <div>
+    <div class="mission-title">PRIMA MISSIONE — GO/NO-GO</div>
+    <p>Sei sulla rampa 39B del Kennedy Space Center: devi eseguire i test pre-lancio </p>
+  </div>
+</div>
+
+<div class="miniCard">
+  <div class="miniIcon">
+    <svg width="22" height="22" viewBox="0 0 26 26">
+      <circle class="kStroke" cx="13" cy="13" r="8"></circle>
+      <path class="kStroke" d="M5 5l16 16"></path>
+    </svg>
+  </div>
+  <div>
+    <div class="mission-title">SECONDA MISSIONE — LANCIO</div>
+    <p>Devi portare la Capsula Orion in orbita attorno alla Terra.</p>
+  </div>
+</div>
+
+<div class="btnRow">
+    <button class="btn" id="toPanel3">Continua</button>
+  </div>
+</div>
+
+
+<!-- FINESTRA 3 -->
+<div id="panel3" class="panel hidden">
+  <div class="header">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 26 26">
+        <path class="kStroke" d="M3 13c2.5-4 6-6 10-6s7.5 2 10 6c-2.5 4-6 6-10 6s-7.5-2-10-6z"></path>
+        <circle class="kStroke" cx="13" cy="13" r="2.5"></circle>
+        <path class="kStroke" d="M20 6c2 1 3 3 3 5"></path>
+      </svg>
+    </div>
+  </div>
+
+
+  <div class="miniCard">
+    <div class="miniIcon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 26 26">
+        <circle class="kFill" cx="9" cy="11" r="3"></circle>
+        <circle class="kFill" cx="17" cy="11" r="3"></circle>
+        <path class="kStroke" d="M5 22c1-4 6-5 8-5s7 1 8 5"></path>
+      </svg>
+    </div>
+    <div>
+      <p>
+        Gli astronauti selezionati dopo un lungo addestramento sono 3 americani e un canadese
+      </p>
+    </div>
+  </div>
+
+  <div class="miniCard">
+    <div class="miniIcon" aria-hidden="true">
+      <!-- icona: nanosat + laser -->
+      <svg width="22" height="22" viewBox="0 0 26 26">
+        <rect class="kFill" x="10" y="9" width="6" height="8" rx="2"></rect>
+        <path class="kStroke" d="M7 10l3 2"></path>
+        <path class="kStroke" d="M19 10l-3 2"></path>
+        <path class="kStroke" d="M16 13h7"></path>
+        <path class="kStroke" d="M22 13l-3-2"></path>
+      </svg>
+    </div>
+    <div>
+      <p>
+        A bordo di Artemis II ci sarà il primo nanosatellitare interamente sviluppato in Argentina, un nano satellite sviluppato in Corea per misurare le radiazioni spaziali, un nano satellite Tedesco, un sistema di comunicazione laser avanzato ed un esperimento biologico d'avanguardia
+      </p>
+    </div>
+  </div>
+
+  <div class="btnRow">
+    <button class="btn" id="startMission">Inizia Missione</button>
+  </div>
+</div>
+
+
+<script>
+  const p1 = document.getElementById('panel1');
+  const p2 = document.getElementById('panel2');
+  const p3 = document.getElementById('panel3');
+
+  document.getElementById('toPanel2').onclick = () => {
+    p1.classList.add('hidden');
+    p2.classList.remove('hidden');
+  };
+
+  document.getElementById('toPanel3').onclick = () => {
+  // Vai alla spiegazione GO/NO-GO (nel parent)
+  parent.postMessage({ type:'nav', target:'mission3' }, '*');
+};
+
+  document.getElementById('startMission').onclick = () => {
+  parent.postMessage({ type:'nav', target:'mission3' }, '*');
+};
+</script>
+
+</body>
+</html>
+</template>
+<template id="tpl-mission3"><!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Artemis GO / NO-GO - Launch Authority (Mobile)</title>
+  <style>
+    :root{
+      --bg:#07101f;
+      --panel:#0d182e;
+      --text:#e9eef7;
+      --muted:#a9b6cc;
+      --line:rgba(255,255,255,.10);
+      --btnRed:#d62f2f;
+      --btnGreen:#1fa957;
+      --btnText:#ffffff;
+      --shadow: rgba(0,0,0,.35);
+    }
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;}
+    #wrap{height:100%;display:flex;flex-direction:column;align-items:stretch;}
+    canvas{width:100%;height:100%;display:block;background:linear-gradient(#061022,#07101f 55%, #050b16);}
+
+    .hud{position:fixed; inset:0; pointer-events:none;display:flex; flex-direction:column;}
+    .topBar{pointer-events:none;padding:10px 12px 0 12px;display:flex; align-items:flex-start; justify-content:space-between;gap:10px;}
+    .pill{pointer-events:none;background:rgba(13,24,46,.72);border:1px solid var(--line);box-shadow:0 10px 30px var(--shadow);border-radius:999px;padding:8px 12px;font-size:12px;color:var(--muted);letter-spacing:.2px;backdrop-filter: blur(6px);-webkit-backdrop-filter: blur(6px);white-space:nowrap;}
+    .pill strong{color:var(--text); font-weight:650;}
+
+    .centerStack{flex:1;display:flex; flex-direction:column;justify-content:flex-end;padding:0 12px 14px 12px;gap:10px;}
+    .comm{pointer-events:none;background:rgba(13,24,46,.86);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px var(--shadow);padding:12px 12px 10px 12px;backdrop-filter: blur(8px);-webkit-backdrop-filter: blur(8px);}
+    .commHeader{display:flex; align-items:center; justify-content:space-between;font-size:12px;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+    .commBody{font-size:15px;line-height:1.25;color:var(--text);min-height:52px;display:flex;align-items:flex-start;white-space:pre-line;}
+
+    .timerBig{pointer-events:none;font-variant-numeric:tabular-nums;display:flex; justify-content:center; align-items:center;margin:0 auto;width:72px; height:72px;border-radius:18px;border:1px solid var(--line);background:rgba(10,19,38,.78);box-shadow:0 10px 30px var(--shadow);font-size:36px;font-weight:750;color:var(--text);}
+
+    .btnRow{pointer-events:auto;display:flex;gap:10px;}
+    button{flex:1;border:0;border-radius:16px;padding:14px 12px;font-size:18px;font-weight:800;letter-spacing:.2px;color:var(--btnText);box-shadow:0 14px 30px var(--shadow);transform:translateZ(0);touch-action:manipulation;}
+    #btnHold{ background:linear-gradient(#e13a3a, var(--btnRed)); }
+    #btnGo{ background:linear-gradient(#27be66, var(--btnGreen)); }
+    button:active{ transform: translateY(1px); filter:brightness(.98); }
+
+    .overlay{position:fixed; inset:0;display:none;background:rgba(2,6,12,.72);backdrop-filter: blur(6px);-webkit-backdrop-filter: blur(6px);color:var(--text);align-items:center;justify-content:center;padding:18px;text-align:center;z-index:10;}
+    .card{width:min(520px, 100%);background:rgba(13,24,46,.92);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px var(--shadow);padding:16px 14px;}
+    .title{font-size:18px;font-weight:850;margin:0 0 8px 0;letter-spacing:.2px;}
+    .sub{font-size:14px;color:var(--muted);line-height:1.35;margin:0 0 12px 0;white-space:pre-line;}
+    .small{font-size:12px;color:var(--muted);margin:12px 0 0 0;}
+    .card .btnRow{ margin-top:12px; }
+    #btnRestart{ background:linear-gradient(#2a77ff,#1d55c8); }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="c"></canvas>
+
+    <div class="hud" aria-hidden="true">
+      <div class="topBar">
+        <div class="pill"><strong>ARTEMIS</strong> GO / NO-GO</div>
+        <div class="pill">Hold inutili: <strong id="holdCount">0</strong>/2</div>
+      </div>
+
+      <div class="centerStack">
+        <div class="timerBig" id="decisionTimer">5</div>
+
+        <div class="comm">
+          <div class="commHeader">
+            <span>HOUSTON</span>
+            <span id="phaseLabel">COMUNICAZIONI</span>
+          </div>
+          <div class="commBody" id="commText">Tocca "IGNORA" o "BLOCCA" entro 5 secondi.</div>
+        </div>
+
+        <div class="btnRow">
+          <button id="btnHold">BLOCCA</button>
+          <button id="btnGo">IGNORA</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <p class="title" id="ovTitle">Missione</p>
+        <p class="sub" id="ovBody">-</p>
+        <div class="btnRow">
+          <button id="btnRestart">RIPROVA</button>
+        </div>
+        <p class="small">Nessun audio. Messaggi senza suggerimenti. Pulsanti: BLOCCA rosso, IGNORA verde.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    "use strict";
+
+    // NOTE: teniamo il codice e le stringhe in ASCII per evitare problemi in preview basati su document.write().
+
+    // 5 da BLOCCARE, 5 da IGNORARE (tutti usati ogni run, ordine casuale)
+    var MSG_BLOCK = [
+      { id:"H2_LEAK",    text:"Propulsione segnala perdita di idrogeno nel booster principale." },
+      { id:"ORION_P",    text:"Capsula Orion in perdita di pressione." },
+      { id:"LIGHTNING",  text:"Attivita elettrica rilevata entro 10 km dall'area di lancio." },
+      { id:"ICE",        text:"Accumulo di ghiaccio sui serbatoi criogenici." },
+      { id:"COMMS_LOSS", text:"Perdita delle telecomunicazioni con la capsula Orion." }
+    ];
+
+    var MSG_IGNORE = [
+      { id:"TEMP_OSC",   text:"Oscillazioni termiche del propellente entro limiti operativi." },
+      { id:"TEL_DELAY",  text:"Ritardo nella telemetria da stazione secondaria." },
+      { id:"RAIN",       text:"Pioggia rilevata sull'area di lancio." },
+      { id:"TRUMP",      text:"Avviso social: Trump propone riduzione del budget NASA durante trasmissione in diretta." },
+      { id:"BIRDS",      text:"Presenza di volatili nell'area di lancio." }
+    ];
+
+    var INTRO_TITLE = "Missione Artemis - GO / NO-GO";
+    var INTRO_BODY = "Sei il responsabile del lancio.\n\nRiceverai 10 comunicazioni da Houston.\nPer ogni messaggio devi decidere entro 5 secondi se BLOCCARE o IGNORARE.\n\n- Se blocchi correttamente un problema grave, i tecnici intervengono.\n- Se ignori un problema grave, il razzo esplode.\n- Se blocchi inutilmente 2 volte, perdi la finestra di lancio.";
+
+    var canvas = document.getElementById("c");
+    var ctx = canvas.getContext("2d", { alpha:false });
+    var commText = document.getElementById("commText");
+    var phaseLabel = document.getElementById("phaseLabel");
+    var decisionTimerEl = document.getElementById("decisionTimer");
+    var holdCountEl = document.getElementById("holdCount");
+    var btnHold = document.getElementById("btnHold");
+    var btnGo = document.getElementById("btnGo");
+
+    var overlay = document.getElementById("overlay");
+    var ovTitle = document.getElementById("ovTitle");
+    var ovBody = document.getElementById("ovBody");
+    var btnRestart = document.getElementById("btnRestart");
+
+    function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+    function lerp(a,b,t){ return a + (b-a)*t; }
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    function shuffle(arr){
+      for (var i=arr.length-1;i>0;i--){
+        var j = (Math.random()*(i+1))|0;
+        var tmp = arr[i]; arr[i]=arr[j]; arr[j]=tmp;
+      }
+      return arr;
+    }
+
+    var MODE = {
+      INTRO:"INTRO",
+      DECIDE:"DECIDE",
+      TECHS:"TECHS",
+      SUCCESS_COUNTDOWN:"SUCCESS_COUNTDOWN",
+      LAUNCH:"LAUNCH",
+      EXPLODE_COUNTDOWN:"EXPLODE_COUNTDOWN",
+      EXPLOSION:"EXPLOSION",
+      FAIL:"FAIL"
+    };
+
+    var state = {
+      mode: MODE.INTRO,
+      w:0,h:0,dpr:1,
+      t:0,
+      sequence:[],
+      msgIndex:0,
+      currentMsg:null,
+      decisionTimeLeft:5,
+      holdWrongCount:0,
+      successCountdown:5,
+      explodeCountdown:5,
+      steamPuffs:[],
+      particles:[],
+      rocket:{ y:0, vel:0, launched:false },
+      rocketBroken:false,
+      debris:[],
+      flash:0,
+      overlayKind:"intro" // intro | success | fail
+    };
+
+    function fitCanvas(){
+      var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+      var w = Math.floor(window.innerWidth * dpr);
+      var h = Math.floor(window.innerHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h){ canvas.width=w; canvas.height=h; }
+      ctx.imageSmoothingEnabled = true;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      state.dpr = dpr;
+      state.w = w; state.h = h;
+    }
+    window.addEventListener("resize", fitCanvas, { passive:true });
+
+    function buildSequence(){
+      var all = MSG_BLOCK.concat(MSG_IGNORE);
+      return shuffle(all.slice());
+    }
+
+    function setMode(m){
+      state.mode = m;
+      if (m === MODE.DECIDE) phaseLabel.textContent = "DECISIONE";
+      else if (m === MODE.TECHS) phaseLabel.textContent = "HOLD";
+      else if (m === MODE.SUCCESS_COUNTDOWN) phaseLabel.textContent = "T-5";
+      else if (m === MODE.EXPLODE_COUNTDOWN) phaseLabel.textContent = "T-5";
+      else if (m === MODE.LAUNCH) phaseLabel.textContent = "LANCIO";
+      else if (m === MODE.EXPLOSION) phaseLabel.textContent = "ANOMALIA";
+      else phaseLabel.textContent = "COMUNICAZIONI";
+    }
+
+    function showOverlay(kind, title, body){
+      state.overlayKind = kind;
+      ovTitle.textContent = title;
+      ovBody.textContent = body;
+      if (kind === "intro") btnRestart.textContent = "Inizia Missione";
+      else if (kind === "success") btnRestart.textContent = "Continua prossima missione";
+      else btnRestart.textContent = "RIPROVA";
+      overlay.style.display = "flex";
+    }
+
+    function hideOverlay(){
+      overlay.style.display = "none";
+    }
+
+    function isCritical(msg){
+      for (var i=0;i<MSG_BLOCK.length;i++) if (MSG_BLOCK[i].id === msg.id) return true;
+      return false;
+    }
+
+    function startGame(){
+      hideOverlay();
+      state.t = 0;
+      state.sequence = buildSequence();
+      state.msgIndex = 0;
+      state.currentMsg = state.sequence[state.msgIndex];
+      state.decisionTimeLeft = 5;
+      state.holdWrongCount = 0;
+      holdCountEl.textContent = "0";
+      state.successCountdown = 5;
+      state.explodeCountdown = 5;
+      state.particles.length = 0;
+      state.steamPuffs.length = 0;
+      state.debris.length = 0;
+      state.flash = 0;
+      state.rocketBroken = false;
+      state.rocket.launched = false;
+      state.rocket.vel = 0;
+      state.rocket.y = 0;
+
+      commText.textContent = "Pronto. Attendi comunicazione da Houston.";
+      decisionTimerEl.textContent = "5";
+
+      setMode(MODE.INTRO);
+      state._introWait = 0.7;
+    }
+
+    function nextMessage(){
+      state.msgIndex++;
+      if (state.msgIndex >= state.sequence.length){
+        state.successCountdown = 5;
+        setMode(MODE.SUCCESS_COUNTDOWN);
+        commText.textContent = "HOUSTON:\nSequenza completata. Avvio conto alla rovescia finale.";
+        state._cdTick = 0;
+        return;
+      }
+      state.currentMsg = state.sequence[state.msgIndex];
+      state.decisionTimeLeft = 5;
+      decisionTimerEl.textContent = "5";
+      commText.textContent = "HOUSTON:\n" + state.currentMsg.text;
+      setMode(MODE.DECIDE);
+    }
+
+    function onHold(){
+      if (state.mode !== MODE.DECIDE) return;
+      var crit = isCritical(state.currentMsg);
+      if (crit){
+        setMode(MODE.TECHS);
+        commText.textContent = "HOUSTON:\nHold confermato.\nSquadre tecniche al lavoro.";
+        state._techWait = 2.2;
+      } else {
+        state.holdWrongCount++;
+        holdCountEl.textContent = String(state.holdWrongCount);
+        if (state.holdWrongCount >= 2){
+          setMode(MODE.FAIL);
+          commText.textContent = "HOUSTON:\nFinestra di lancio scaduta.";
+          state._failWait = 0.7;
+          state._failReason = "Finestra di lancio mancata per hold inutili.";
+        } else {
+          setMode(MODE.TECHS);
+          commText.textContent = "HOUSTON:\nHold non necessario registrato.";
+          state._techWait = 1.8;
+        }
+      }
+    }
+
+    function onGo(){
+      if (state.mode !== MODE.DECIDE) return;
+      var crit = isCritical(state.currentMsg);
+      if (crit){
+        setMode(MODE.EXPLODE_COUNTDOWN);
+        state.explodeCountdown = 5;
+        state._cdTick = 0;
+        commText.textContent = "HOUSTON:\nComando ricevuto. Proseguo.";
+      } else {
+        nextMessage();
+      }
+    }
+
+    // Overlay button behavior: start or restart.
+    btnRestart.addEventListener("click", function(){
+  if (state.overlayKind === "success") {
+    if (parent && parent.postMessage) parent.postMessage({ type:'nav', target:'mission4' }, '*');
+    return;
+  }
+  startGame();
+}, { passive:true });
+
+    btnHold.addEventListener("click", onHold, { passive:true });
+    btnGo.addEventListener("click", onGo, { passive:true });
+
+    // DRAW HELPERS
+    function roundRect(x,y,w,h,r){
+      r = Math.min(r, w/2, h/2);
+      ctx.beginPath();
+      ctx.moveTo(x+r,y);
+      ctx.arcTo(x+w,y,x+w,y+h,r);
+      ctx.arcTo(x+w,y+h,x,y+h,r);
+      ctx.arcTo(x,y+h,x,y,r);
+      ctx.arcTo(x,y,x+w,y,r);
+      ctx.closePath();
+    }
+
+    function drawSky(w,h){
+      ctx.fillStyle = "#07101f";
+      ctx.fillRect(0,0,w,h);
+      var g = ctx.createLinearGradient(0,0,0,h);
+      g.addColorStop(0, "rgba(255,255,255,0.03)");
+      g.addColorStop(0.55, "rgba(255,255,255,0.00)");
+      g.addColorStop(1, "rgba(0,0,0,0.25)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0,0,w,h);
+
+      var starCount = Math.floor((w*h)/(700*700));
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      for (var i=0;i<starCount;i++){
+        var x = (Math.sin(i*999 + 1.23)*0.5 + 0.5) * w;
+        var y = (Math.sin(i*777 + 9.87)*0.5 + 0.5) * (h*0.65);
+        var r = 0.8 + (i%3)*0.5;
+        ctx.fillStyle = (i%7===0) ? "rgba(255,245,230,0.8)" : "rgba(210,225,255,0.7)";
+        ctx.beginPath();
+        ctx.arc(x,y,r,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = "rgba(200,220,255,0.25)";
+      ctx.fillRect(0, h*0.62, w, h*0.02);
+      ctx.restore();
+    }
+
+    function drawGround(w,h){
+      var gy = h*0.78;
+      ctx.fillStyle = "#050b16";
+      ctx.fillRect(0,gy,w,h-gy);
+
+      var padW = w*0.72;
+      var padH = h*0.11;
+      var padX = (w-padW)/2;
+      var padY = gy - padH*0.35;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(10,19,38,0.95)";
+      roundRect(padX,padY,padW,padH,18);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      ctx.lineWidth = Math.max(2, w*0.002);
+      roundRect(padX,padY,padW,padH,18);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = Math.max(1, w*0.0015);
+      for (var i=1;i<=6;i++){
+        var xx = lerp(padX+padW*0.06, padX+padW*0.94, i/7);
+        ctx.beginPath();
+        ctx.moveTo(xx, padY+padH*0.18);
+        ctx.lineTo(xx, padY+padH*0.82);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      return { padX:padX, padY:padY, padW:padW, padH:padH, gy:gy };
+    }
+
+    function drawTower(w,h,pad){
+      var baseY = pad.padY + pad.padH*0.05;
+      var towerH = h*0.55;
+      var towerW = w*0.09;
+      var x = pad.padX + pad.padW*0.72;
+      var y = baseY - towerH*0.92;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      roundRect(x,y,towerW,towerH,14);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.10)";
+      ctx.lineWidth = Math.max(2, w*0.0018);
+      for (var i=0;i<9;i++){
+        var yy = lerp(y+towerH*0.08, y+towerH*0.92, i/8);
+        ctx.beginPath();
+        ctx.moveTo(x+towerW*0.12, yy);
+        ctx.lineTo(x+towerW*0.88, yy);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      roundRect(x - towerW*1.2, y + towerH*0.35, towerW*1.35, towerH*0.09, 14);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSLS(w,h,pad){
+      var centerX = w*0.5;
+      var baseY = pad.padY + pad.padH*0.1 + state.rocket.y;
+
+      var rocketH = h*0.62;
+      var coreW = w*0.072;
+      var srbW  = w*0.040;
+      var gap   = w*0.014;
+
+      var srbH = rocketH*0.86;
+      var srbTop = baseY - srbH;
+      var leftX = centerX - coreW*0.5 - gap - srbW;
+      var rightX= centerX + coreW*0.5 + gap;
+
+      drawSRB(leftX, srbTop, srbW, srbH);
+      drawSRB(rightX, srbTop, srbW, srbH);
+
+      var coreH = rocketH*0.88;
+      var coreTop = baseY - coreH;
+      drawCore(centerX - coreW/2, coreTop, coreW, coreH);
+
+      var upperH = rocketH*0.10;
+      var upperW = coreW*0.86;
+      drawUpper(centerX - upperW/2, coreTop - upperH*0.85, upperW, upperH*0.85);
+
+      drawOrion(centerX, coreTop - upperH*0.95, rocketH);
+      drawEngines(centerX, baseY, coreW, rocketH);
+      drawPadDetails(centerX, baseY, coreW, pad);
+
+      spawnSteam(centerX - coreW*0.65, coreTop + coreH*0.42, w, h);
+    }
+
+    function drawSRB(x,y,w,h){
+      var r = w*0.45;
+      var bandH = h*0.028;
+      var outline = Math.max(2.0, w*0.032);
+      ctx.save();
+
+      ctx.fillStyle = "#eef2fb";
+      ctx.strokeStyle = "rgba(0,0,0,0.40)";
+      ctx.lineWidth = outline;
+      roundRect(x, y + r*0.22, w, h - r*0.22, w*0.42);
+      ctx.fill(); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x + w*0.14, y + r*0.38);
+      ctx.quadraticCurveTo(x + w*0.50, y - r*0.62, x + w*0.86, y + r*0.38);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "rgba(0,0,0,0.24)";
+      var bands = [0.22,0.44,0.66,0.84];
+      for (var i=0;i<bands.length;i++){
+        var p = bands[i];
+        var yy = y + (h - r*0.22)*p;
+        roundRect(x + w*0.10, yy, w*0.80, bandH, bandH*0.7);
+        ctx.fill();
+      }
+
+      var nozH = h*0.08;
+      var nozY = y + h - nozH*0.45;
+      ctx.fillStyle = "#5a647a";
+      ctx.strokeStyle = "rgba(0,0,0,0.42)";
+      ctx.lineWidth = outline;
+      ctx.beginPath();
+      ctx.moveTo(x + w*0.19, nozY);
+      ctx.quadraticCurveTo(x + w*0.50, nozY + nozH*1.05, x + w*0.81, nozY);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = "#ffffff";
+      roundRect(x + w*0.14, y + r*0.65, w*0.14, h*0.74, w*0.35);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawCore(x,y,w,h){
+      var outline = Math.max(2.0, w*0.030);
+      ctx.save();
+      ctx.fillStyle = "#d07a2a";
+      ctx.strokeStyle = "rgba(0,0,0,0.38)";
+      ctx.lineWidth = outline;
+      roundRect(x,y,w,h,w*0.22);
+      ctx.fill(); ctx.stroke();
+
+      var g = ctx.createLinearGradient(x,0,x+w,0);
+      g.addColorStop(0, "rgba(0,0,0,0.22)");
+      g.addColorStop(0.35, "rgba(0,0,0,0.00)");
+      g.addColorStop(1, "rgba(0,0,0,0.18)");
+      ctx.fillStyle = g;
+      roundRect(x,y,w,h,w*0.22);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(240,245,255,0.55)";
+      roundRect(x + w*0.10, y + h*0.03, w*0.80, h*0.06, h*0.03);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(0,0,0,0.10)";
+      roundRect(x + w*0.08, y + h*0.42, w*0.84, h*0.06, h*0.03);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.lineWidth = Math.max(1.5, w*0.03);
+      for (var i=1;i<=4;i++){
+        var xx = lerp(x+w*0.18, x+w*0.82, i/5);
+        ctx.beginPath();
+        ctx.moveTo(xx, y + h*0.08);
+        ctx.lineTo(xx, y + h*0.92);
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 0.20;
+      ctx.fillStyle = "#ffd7b0";
+      roundRect(x + w*0.12, y + h*0.06, w*0.18, h*0.88, w*0.35);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawUpper(x,y,w,h){
+      var outline = Math.max(2.0, w*0.032);
+      ctx.save();
+      ctx.fillStyle = "#bfc7d8";
+      ctx.strokeStyle = "rgba(0,0,0,0.38)";
+      ctx.lineWidth = outline;
+      roundRect(x,y,w,h,w*0.38);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "rgba(0,0,0,0.12)";
+      roundRect(x + w*0.08, y + h*0.18, w*0.84, h*0.20, h*0.2);
+      ctx.fill();
+      ctx.globalAlpha = 0.18;
+      ctx.fillStyle = "#ffffff";
+      roundRect(x + w*0.12, y + h*0.10, w*0.16, h*0.80, w*0.38);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawOrion(cx,yTop,rocketH){
+      ctx.save();
+      var smH = rocketH*0.06;
+      var smW = rocketH*0.055;
+      var cmH = rocketH*0.07;
+      var cmW = smW*0.92;
+      var lasH = rocketH*0.09;
+      var lasW = cmW*0.38;
+
+      var smY = yTop - smH*0.1;
+      var cmY = smY - cmH*0.92;
+      var lasY= cmY - lasH*0.92;
+
+      var outline = Math.max(2.0, rocketH*0.008);
+      ctx.strokeStyle = "rgba(0,0,0,0.38)";
+      ctx.lineWidth = outline;
+
+      ctx.fillStyle = "#808aa1";
+      roundRect(cx - smW/2, smY, smW, smH, smW*0.25);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#d9dde7";
+      ctx.beginPath();
+      ctx.moveTo(cx - cmW*0.52, cmY + cmH*0.78);
+      ctx.quadraticCurveTo(cx, cmY - cmH*0.45, cx + cmW*0.52, cmY + cmH*0.78);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      roundRect(cx - cmW*0.55, cmY + cmH*0.68, cmW*1.10, cmH*0.16, cmH*0.10);
+      ctx.fill();
+
+      ctx.fillStyle = "#f0f3fa";
+      roundRect(cx - lasW/2, lasY, lasW, lasH, lasW*0.35);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - lasW*0.42, lasY + lasH*0.20);
+      ctx.quadraticCurveTo(cx, lasY - lasH*0.45, cx + lasW*0.42, lasY + lasH*0.20);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawEngines(cx,baseY,coreW,rocketH){
+      ctx.save();
+      var bellW = coreW*0.20;
+      var bellH = rocketH*0.05;
+      var y = baseY - bellH*0.15;
+      var offsets = [-0.22,0.00,0.22,-0.11];
+      var outline = Math.max(2.0, coreW*0.045);
+
+      for (var i=0;i<4;i++){
+        var x = cx + offsets[i]*coreW;
+        ctx.fillStyle = "#4f5769";
+        ctx.strokeStyle = "rgba(0,0,0,0.38)";
+        ctx.lineWidth = outline;
+        ctx.beginPath();
+        ctx.moveTo(x - bellW*0.55, y - bellH*0.15);
+        ctx.quadraticCurveTo(x, y + bellH*0.85, x + bellW*0.55, y - bellH*0.15);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.08)";
+        ctx.beginPath();
+        ctx.arc(x - bellW*0.15, y + bellH*0.25, bellW*0.18, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawPadDetails(cx,baseY,coreW,pad){
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.10)";
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = Math.max(2, coreW*0.06);
+      for (var k=0;k<2;k++){
+        var s = (k===0) ? -1 : 1;
+        var x = cx + s*(coreW*0.85);
+        var yy = baseY - pad.padH*0.02;
+        roundRect(x - coreW*0.22, yy, coreW*0.44, pad.padH*0.12, 10);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#000";
+      roundRect(cx - pad.padW*0.16, baseY + pad.padH*0.02, pad.padW*0.32, pad.padH*0.20, 14);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // STEAM
+    function spawnSteam(x,y,w,h){
+      if (Math.random() < 0.18){
+        state.steamPuffs.push({
+          x:x, y:y,
+          vx: rand(-0.08,0.08) * w*0.002,
+          vy: rand(-0.35,-0.18) * h*0.002,
+          r: rand(10,26) * state.dpr,
+          a: rand(0.08,0.16),
+          life: rand(0.9,1.5)
+        });
+      }
+    }
+
+    function updateSteam(dt){
+      for (var i=state.steamPuffs.length-1;i>=0;i--){
+        var p = state.steamPuffs[i];
+        p.life -= dt;
+        p.x += p.vx * dt * 60;
+        p.y += p.vy * dt * 60;
+        p.r *= (1 + dt*0.35);
+        p.a *= (1 - dt*0.55);
+        if (p.life <= 0 || p.a < 0.01) state.steamPuffs.splice(i,1);
+      }
+    }
+
+    function drawSteam(){
+      ctx.save();
+      for (var i=0;i<state.steamPuffs.length;i++){
+        var p = state.steamPuffs[i];
+        ctx.globalAlpha = p.a;
+        ctx.fillStyle = "rgba(230,240,255,1)";
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // PARTICLES + EXPLOSION + DEBRIS
+    function spawnExplosion(x,y,power){
+      var count = Math.floor(160 + power*0.22);
+      for (var i=0;i<count;i++){
+        var a = rand(0, Math.PI*2);
+        var sp = rand(0.7,1.9) * power * 0.012;
+        state.particles.push({
+          x:x, y:y,
+          vx: Math.cos(a)*sp,
+          vy: Math.sin(a)*sp - rand(0.3,1.1),
+          r: rand(2,8) * state.dpr,
+          life: rand(0.7,1.5),
+          kind: (Math.random()<0.68) ? "fire" : "smoke"
+        });
+      }
+    }
+
+    function makeDebris(){
+      state.debris.length = 0;
+      state.rocketBroken = true;
+
+      var w = state.w, h = state.h;
+      var gy = h*0.78;
+      var padH = h*0.11;
+      var padY = gy - padH*0.35;
+      var centerX = w*0.5;
+      var baseY = padY + padH*0.1 + state.rocket.y;
+
+      var rocketH = h*0.62;
+      var coreW = w*0.072;
+      var srbW  = w*0.040;
+      var gap   = w*0.014;
+      var srbH = rocketH*0.86;
+      var coreH = rocketH*0.88;
+
+      function pushPiece(kind, x, y, pw, ph, vx, vy, vr){
+        state.debris.push({ kind:kind, x:x, y:y, pw:pw, ph:ph, vx:vx, vy:vy, r: rand(-0.7,0.7), vr:vr, life:2.6 });
+      }
+
+      pushPiece("core", centerX - coreW*0.10, baseY - coreH*0.70, coreW*0.75, coreH*0.22, -0.6, -1.5, -0.05);
+      pushPiece("core", centerX + coreW*0.08, baseY - coreH*0.44, coreW*0.55, coreH*0.30,  0.9, -1.7,  0.07);
+      pushPiece("core", centerX - coreW*0.02, baseY - coreH*0.18, coreW*0.90, coreH*0.18, -0.1, -1.0,  0.06);
+
+      var leftX = centerX - coreW*0.5 - gap - srbW;
+      var rightX= centerX + coreW*0.5 + gap;
+      pushPiece("srb", leftX + srbW*0.40, baseY - srbH*0.55, srbW*0.95, srbH*0.38, -1.5, -1.2, -0.10);
+      pushPiece("srb", rightX+ srbW*0.55, baseY - srbH*0.52, srbW*0.95, srbH*0.40,  1.6, -1.25, 0.11);
+
+      state.flash = 1.0;
+      spawnExplosion(centerX, baseY - rocketH*0.55, Math.min(w,h)*2.4);
+    }
+
+    function updateDebris(dt){
+      if (!state.rocketBroken) return;
+      var g = 0.030;
+      for (var i=state.debris.length-1;i>=0;i--){
+        var d = state.debris[i];
+        d.life -= dt;
+        d.vy += g * dt * 60;
+        d.x += d.vx * dt * 60;
+        d.y += d.vy * dt * 60;
+        d.r += d.vr * dt * 60;
+        if (d.life <= 0) state.debris.splice(i,1);
+      }
+      state.flash = Math.max(0, state.flash - dt*1.8);
+    }
+
+    function drawDebris(){
+      if (!state.rocketBroken) return;
+      ctx.save();
+      for (var i=0;i<state.debris.length;i++){
+        var d = state.debris[i];
+        var alpha = clamp(d.life/2.6, 0, 1);
+        ctx.globalAlpha = 0.95*alpha;
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.r);
+
+        if (d.kind === "core"){
+          ctx.fillStyle = "#cf7a2a";
+          ctx.strokeStyle = "rgba(0,0,0,0.48)";
+          ctx.lineWidth = Math.max(2, d.pw*0.06);
+          roundRect(-d.pw/2, -d.ph/2, d.pw, d.ph, Math.min(d.pw,d.ph)*0.18);
+          ctx.fill(); ctx.stroke();
+          ctx.globalAlpha *= 0.55;
+          ctx.fillStyle = "rgba(0,0,0,0.16)";
+          roundRect(-d.pw*0.40, -d.ph*0.10, d.pw*0.80, d.ph*0.20, d.ph*0.10);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#eef2fb";
+          ctx.strokeStyle = "rgba(0,0,0,0.48)";
+          ctx.lineWidth = Math.max(2, d.pw*0.06);
+          roundRect(-d.pw/2, -d.ph/2, d.pw, d.ph, Math.min(d.pw,d.ph)*0.30);
+          ctx.fill(); ctx.stroke();
+          ctx.globalAlpha *= 0.60;
+          ctx.fillStyle = "rgba(0,0,0,0.20)";
+          roundRect(-d.pw*0.42, -d.ph*0.10, d.pw*0.84, d.ph*0.20, d.ph*0.10);
+          ctx.fill();
+        }
+
+        ctx.setTransform(1,0,0,1,0,0);
+      }
+      ctx.restore();
+
+      if (state.flash > 0){
+        ctx.save();
+        ctx.globalAlpha = 0.65 * state.flash;
+        ctx.fillStyle = "rgba(255,255,255,1)";
+        ctx.fillRect(0,0,state.w,state.h);
+        ctx.restore();
+      }
+    }
+
+    function updateParticles(dt){
+      for (var i=state.particles.length-1;i>=0;i--){
+        var p = state.particles[i];
+        p.life -= dt;
+        p.vy += 0.018 * dt * 60;
+        p.x += p.vx * dt * 60;
+        p.y += p.vy * dt * 60;
+        p.r *= (1 + dt*0.15);
+        if (p.life <= 0) state.particles.splice(i,1);
+      }
+    }
+
+    function drawParticles(){
+      ctx.save();
+      for (var i=0;i<state.particles.length;i++){
+        var p = state.particles[i];
+        var alpha = clamp(p.life, 0, 1);
+        if (p.kind === "fire"){ ctx.globalAlpha = alpha*0.85; ctx.fillStyle = "rgba(255,170,70,1)"; }
+        else { ctx.globalAlpha = alpha*0.28; ctx.fillStyle = "rgba(210,225,255,1)"; }
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function update(dt){
+      updateSteam(dt);
+      updateParticles(dt);
+      updateDebris(dt);
+
+      if (state.mode === MODE.INTRO){
+        state._introWait -= dt;
+        if (state._introWait <= 0){
+          state.currentMsg = state.sequence[0];
+          commText.textContent = "HOUSTON:\n" + state.currentMsg.text;
+          setMode(MODE.DECIDE);
+          state.decisionTimeLeft = 5;
+          decisionTimerEl.textContent = "5";
+        }
+        return;
+      }
+
+      if (state.mode === MODE.DECIDE){
+        state.decisionTimeLeft -= dt;
+        var shown = Math.max(0, Math.ceil(state.decisionTimeLeft));
+        decisionTimerEl.textContent = String(clamp(shown, 0, 5));
+        if (state.decisionTimeLeft <= 0){
+          setMode(MODE.FAIL);
+          commText.textContent = "HOUSTON:\nTempo di decisione troppo lungo.\nFinestra di lancio persa.";
+          state._failWait = 0.8;
+          state._failReason = "Finestra di lancio mancata per tempo di decisione eccessivo.";
+        }
+        return;
+      }
+
+      if (state.mode === MODE.TECHS){
+        decisionTimerEl.textContent = "-";
+        state._techWait -= dt;
+        if (state._techWait <= 0) nextMessage();
+        return;
+      }
+
+      if (state.mode === MODE.SUCCESS_COUNTDOWN){
+        decisionTimerEl.textContent = "-";
+        state._cdTick += dt;
+        if (state._cdTick >= 1.0){
+          state._cdTick = 0;
+          state.successCountdown--;
+          phaseLabel.textContent = "T-" + state.successCountdown;
+          commText.textContent = "HOUSTON:\nT-" + state.successCountdown;
+          if (state.successCountdown <= 0){
+            setMode(MODE.LAUNCH);
+            commText.textContent = "HOUSTON:\nAccensione. Decollo.";
+            state.rocket.launched = true;
+            state.rocket.vel = -state.h * 0.0022;
+            state._launchTime = 0;
+            spawnExplosion(state.w*0.5, state.h*0.78, Math.min(state.w,state.h)*1.6);
+          }
+        }
+        return;
+      }
+
+      if (state.mode === MODE.EXPLODE_COUNTDOWN){
+        decisionTimerEl.textContent = "-";
+        state._cdTick += dt;
+        if (state._cdTick >= 1.0){
+          state._cdTick = 0;
+          state.explodeCountdown--;
+          phaseLabel.textContent = "T-" + state.explodeCountdown;
+          commText.textContent = "HOUSTON:\nT-" + state.explodeCountdown;
+          if (state.explodeCountdown <= 0){
+            setMode(MODE.EXPLOSION);
+            commText.textContent = "HOUSTON:\nGuasto catastrofico.";
+            makeDebris();
+            state._boomWait = 1.4;
+          }
+        }
+        return;
+      }
+
+      if (state.mode === MODE.EXPLOSION){
+        decisionTimerEl.textContent = "-";
+        state._boomWait -= dt;
+        if (state._boomWait <= 0){
+          setMode(MODE.FAIL);
+          state._failWait = 0.2;
+          state._failReason = "Esplosione: problema grave ignorato.";
+        }
+        return;
+      }
+
+      if (state.mode === MODE.LAUNCH){
+        decisionTimerEl.textContent = "-";
+        state._launchTime += dt;
+        state.rocket.vel = lerp(state.rocket.vel, -state.h*0.0065, clamp(state._launchTime/2.2, 0, 1));
+        state.rocket.y += state.rocket.vel * dt * 60;
+        if (Math.random() < 0.45){
+          spawnExplosion(state.w*0.5, state.h*0.79, Math.min(state.w,state.h)*0.55);
+        }
+        if (state.rocket.y < -state.h*0.65){
+          setMode(MODE.FAIL);
+          showOverlay("success", "Missione completata", "Decisioni corrette.\nLancio eseguito.");
+        }
+        return;
+      }
+
+      if (state.mode === MODE.FAIL){
+        decisionTimerEl.textContent = "-";
+        state._failWait -= dt;
+        if (state._failWait <= 0 && overlay.style.display !== "flex"){
+          showOverlay("fail", "Missione fallita", state._failReason || "Sessione terminata.");
+        }
+      }
+    }
+
+    function render(){
+      var w = state.w, h = state.h;
+      drawSky(w,h);
+      var pad = drawGround(w,h);
+      drawTower(w,h,pad);
+      if (!state.rocketBroken && state.mode !== MODE.EXPLOSION){
+        drawSLS(w,h,pad);
+      }
+      drawDebris();
+      drawSteam();
+      drawParticles();
+    }
+
+    // LOOP
+    var last = performance.now();
+    function tick(now){
+      var dt = Math.min(0.033, (now - last)/1000);
+      last = now;
+      state.t += dt;
+      fitCanvas();
+      update(dt);
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    // --- TESTS (non bloccanti) ---
+    function runTests(){
+      try {
+        var seq = buildSequence();
+        console.assert(seq.length === 10, "TEST: sequence deve avere 10 messaggi");
+        var ids = {};
+        for (var i=0;i<seq.length;i++){ ids[seq[i].id] = true; }
+        console.assert(Object.keys(ids).length === 10, "TEST: ids devono essere tutti unici (10)");
+        console.assert(isCritical(MSG_BLOCK[0]) === true, "TEST: un messaggio critico deve essere critical");
+        console.assert(isCritical(MSG_IGNORE[0]) === false, "TEST: un messaggio innocuo NON deve essere critical");
+
+        // Extra test: no U+2028/U+2029
+        function hasBadSeparators(s){ return /\u2028|\u2029/.test(s); }
+        console.assert(!hasBadSeparators(INTRO_BODY), "TEST: no U+2028/U+2029 in intro");
+        console.assert(!hasBadSeparators(MSG_BLOCK[2].text), "TEST: no U+2028/U+2029 nei messaggi");
+
+        // Extra test: overlay labels
+        showOverlay("intro", "T", "B");
+        console.assert(btnRestart.textContent === "Inizia Missione", "TEST: label intro corretta");
+        showOverlay("success", "T", "B");
+        console.assert(btnRestart.textContent === "Continua prossima missione", "TEST: label success corretta");
+        showOverlay("fail", "T", "B");
+        console.assert(btnRestart.textContent === "RIPROVA", "TEST: label fail corretta");
+        hideOverlay();
+
+        console.log("[Tests] OK");
+      } catch (e) {
+        console.warn("[Tests] FAIL", e);
+      }
+    }
+
+    // Init
+    fitCanvas();
+    runTests();
+    showOverlay("intro", INTRO_TITLE, INTRO_BODY + "\n\nPronto a decidere?");
+    // Non parte finche non premi il pulsante.
+    requestAnimationFrame(tick);
+
+  })();
+  </script>
+</body>
+</html>
+</template>
+<template id="tpl-mission4"><!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>SLS Launch Dodge — Mobile Arcade</title>
+  <style>
+    :root{
+      --ui:#e9eefc;
+      --ui2:rgba(233,238,252,.75);
+      --glass:rgba(255,255,255,.08);
+      --glass2:rgba(255,255,255,.12);
+      --accent:#7aa6ff;
+    }
+    html,body{height:100%;margin:0;background:radial-gradient(1200px 800px at 50% 20%, #0c1333 0%, #060814 40%, #04050b 100%);color:var(--ui);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;overflow:hidden}
+    .wrap{position:fixed;inset:0;display:grid;place-items:center;touch-action:none}
+    canvas{width:100vw;height:100vh;display:block;touch-action:none}
+
+    .hud{
+      position:fixed;left:0;top:0;right:0;pointer-events:none;
+      padding:10px 12px;
+      display:flex;gap:10px;align-items:flex-start;justify-content:flex-end;
+      z-index:5;
+    }
+    .pill{
+      pointer-events:none;
+      background:linear-gradient(180deg,var(--glass2),var(--glass));
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:14px;
+      padding:10px 12px;
+      backdrop-filter: blur(10px);
+      box-shadow:0 10px 30px rgba(0,0,0,.35);
+      min-width: 152px;
+    }
+    .pill b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ui2)}
+    .pill .v{font-size:18px;font-weight:800;margin-top:2px}
+    .pill .s{font-size:12px;color:var(--ui2);margin-top:2px}
+
+    .toast{
+      position:fixed;left:50%;top:12px;transform:translateX(-50%);
+      background:linear-gradient(180deg,rgba(20,30,60,.72),rgba(12,16,30,.55));
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:18px;
+      padding:10px 12px;
+      width:min(520px, calc(100vw - 24px));
+      backdrop-filter: blur(12px);
+      box-shadow:0 18px 60px rgba(0,0,0,.45);
+      pointer-events:auto;
+      display:none;
+      z-index:10;
+    }
+    .toast.show{display:block}
+    .toast .row{display:flex;align-items:center;gap:10px}
+    .toast .title{font-weight:900;letter-spacing:.02em}
+    .toast .desc{font-size:12px;color:var(--ui2);margin-top:2px}
+    .btns{margin-left:auto;display:flex;gap:8px}
+
+    button{
+      pointer-events:auto;
+      border:1px solid rgba(255,255,255,.18);
+      background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06));
+      color:var(--ui);
+      border-radius:14px;
+      padding:10px 12px;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow:0 10px 30px rgba(0,0,0,.25);
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active{transform:translateY(1px)}
+    .primary{border-color:rgba(122,166,255,.55);background:linear-gradient(180deg,rgba(122,166,255,.26),rgba(122,166,255,.12))}
+
+    .centerOverlay{
+      position:fixed;inset:0;display:grid;place-items:center;
+      background:radial-gradient(900px 600px at 50% 30%, rgba(20,35,90,.38), rgba(0,0,0,.62));
+      backdrop-filter: blur(12px);
+      padding:16px;
+      z-index:20;
+      opacity:1;
+      transition: opacity .35s ease;
+    }
+    .card{
+      width:min(520px, calc(100vw - 44px));
+      background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.06));
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:20px;
+      padding:14px 12px;
+      box-shadow:0 22px 80px rgba(0,0,0,.55);
+      user-select:none;
+    }
+    .h1{font-size:22px;font-weight:950;letter-spacing:.02em}
+    .p{margin-top:10px;color:var(--ui2);line-height:1.45;font-size:13px}
+    .footerBtns{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, monospace;font-weight:800;color:var(--ui)}
+
+    /* banda laterale piccola: Houston */
+    .comm{
+      position:fixed;
+      right:10px;
+      top:62px;
+      width:min(168px, 46vw);
+      padding:8px 10px;
+      border-radius:16px;
+      background:linear-gradient(180deg,rgba(20,30,60,.62),rgba(12,16,30,.40));
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 18px 60px rgba(0,0,0,.45);
+      backdrop-filter: blur(12px);
+      pointer-events:none;
+      opacity:0;
+      transform: translateX(12px);
+      transition: opacity .22s ease, transform .22s ease;
+      z-index:9;
+    }
+    .comm.show{opacity:1;transform: translateX(0)}
+    .commInner{font-size:12px;line-height:1.35;color:rgba(233,238,252,.86);font-weight:900;letter-spacing:.01em}
+
+    @media (max-width:520px){
+      .pill{min-width: 132px}
+      .pill .v{font-size:16px}
+      .comm{width:min(160px, 52vw)}
+      .commInner{font-size:11.5px}
+      .card{width:min(480px, calc(100vw - 44px))}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="c"></canvas>
+  </div>
+
+  <div class="hud">
+    <div class="pill">
+      <b>Quota</b>
+      <div class="v" id="hudAlt">0 km</div>
+      
+    </div>
+  </div>
+
+  <div class="comm" id="comm"><div class="commInner" id="commInner"></div></div>
+
+  <div class="toast" id="toast">
+    <div class="row">
+      <div>
+        <div class="title" id="toastTitle">Separazione richiesta</div>
+        <div class="desc" id="toastDesc">Sganciare booster laterali: finestra di 2.6s</div>
+      </div>
+      <div class="btns">
+        <button class="primary" id="btnSep">SGANCIA</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="centerOverlay" id="overlay">
+    <div class="card">
+      <div class="h1">SLS Launch Dodge — “GO/NO-GO Arcade”</div>
+      <div class="p" id="overlayCopy">
+        Trascina il razzo con il dito (o col mouse) per schivare <b>rocce</b> e <b>pezzi di satellite</b>.<br>
+        Quando appare un messaggio di separazione, premi <span class="kbd">SGANCIA</span> entro la finestra giusta.
+      </div>
+      <div class="footerBtns">
+        <button class="primary" id="btnStart">AVVIA LANCIO</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ===== Canvas setup =====
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let W=0, H=0, DPR=1;
+
+  function resize(){
+    DPR = Math.max(1, Math.min(2.5, window.devicePixelRatio || 1));
+    W = Math.floor(window.innerWidth * DPR);
+    H = Math.floor(window.innerHeight * DPR);
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resize, {passive:true});
+  resize();
+
+  // ===== UI refs =====
+  const overlay = document.getElementById('overlay');
+  const overlayCopy = document.getElementById('overlayCopy');
+  const btnStart = document.getElementById('btnStart');
+
+  const toast = document.getElementById('toast');
+  const toastTitle = document.getElementById('toastTitle');
+  const toastDesc  = document.getElementById('toastDesc');
+  const btnSep = document.getElementById('btnSep');
+
+  const comm = document.getElementById('comm');
+  const commInner = document.getElementById('commInner');
+
+  const hudAlt = document.getElementById('hudAlt');
+  
+  // ===== Helpers =====
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp  = (a,b,t)=>a+(b-a)*t;
+  const rand  = (a,b)=>a+Math.random()*(b-a);
+  const now   = ()=>performance.now()/1000;
+
+  function roundRectPath(g, x,y,w,h,r){
+    r = Math.min(r, w*0.5, h*0.5);
+    g.beginPath();
+    g.moveTo(x+r,y);
+    g.arcTo(x+w,y,x+w,y+h,r);
+    g.arcTo(x+w,y+h,x,y+h,r);
+    g.arcTo(x,y+h,x,y,r);
+    g.arcTo(x,y,x+w,y,r);
+    g.closePath();
+  }
+
+  function drawGlowCircle(g, x,y, r, a){
+    g.save();
+    g.globalAlpha = a;
+    const grad = g.createRadialGradient(x,y,0, x,y,r);
+    grad.addColorStop(0, 'rgba(160,190,255,0.35)');
+    grad.addColorStop(0.4,'rgba(80,120,255,0.16)');
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill();
+    g.restore();
+  }
+
+  // ===== Game state =====
+  const STATE = { INTRO:0, PAD:1, ASCENT:2, SEPARATION:3, CAPSULE:4, GAMEOVER:5 };
+  let state = STATE.INTRO;
+
+  // ===== Progression =====
+  let t0 = 0;
+  let elapsed = 0;
+  let altitude = 0; // 0..500 km
+  let speed = 0;
+
+  // Post-core: solo capsula Orion per 15s a difficoltà massima
+  let capsuleMode = false;
+  let capsuleStart = 0;
+  let capsuleEnd = 0;
+  let capsuleStartAlt = 0; // quota al momento dello sgancio del core (per arrivare a 500km al termine)
+
+  // Cinematic orbit insertion
+  let orbitCine = false;
+  let orbitStart = 0;
+  let orbitEnd = 0;
+
+  // SLS configuration
+  const rocket = {
+    x: 0, y: 0,
+    targetX: 0,
+    w: 0, h: 0,
+    hitR: 0,
+    hasSRB: true,
+    coreSeparated: false,
+    shake: 0,
+    plume: 0,
+    padY: 0,
+  };
+
+  // debris pool
+  const MAX_DEBRIS = 80;
+  const debris = [];
+  for(let i=0;i<MAX_DEBRIS;i++){
+    debris.push({active:false, x:0,y:0, vx:0, vy:0, r:10, spin:0, ang:0, kind:0});
+  }
+
+  // particles
+  const MAX_PART = 180;
+  const parts = [];
+  for(let i=0;i<MAX_PART;i++){
+    parts.push({active:false, x:0,y:0, vx:0, vy:0, life:0, t:0, s:1, kind:0});
+  }
+
+  // detached boosters
+  const boosters = []; // {x,y,vx,vy,rot,vr, kind:'SRB_L'|'SRB_R'|'CORE', life}
+
+  function setRocketSize(){
+    const base = Math.min(W,H);
+    rocket.h = base * 0.46;
+    rocket.w = rocket.h * 0.22;
+    rocket.hitR = rocket.w * 0.20;
+    rocket.padY = H * 0.84;
+  }
+  setRocketSize();
+
+  function spawnBooster(kind, x,y, dir){
+    boosters.push({
+      kind, x,y,
+      vx: dir*rand(0.18,0.34)*W*0.001,
+      vy: rand(-0.05,0.12)*H*0.001,
+      rot: rand(-0.3,0.3),
+      vr: rand(-1.2,1.2),
+      life: 7.5,
+    });
+  }
+
+  function spawnParticles(kind, x,y, n, spd){
+    for(let i=0;i<n;i++){
+      const p = parts.find(pp=>!pp.active);
+      if(!p) return;
+      const a = rand(0, Math.PI*2);
+      const s = rand(0.3,1.0)*spd;
+      p.active=true;
+      p.kind=kind;
+      p.x=x; p.y=y;
+      p.vx=Math.cos(a)*s + rand(-0.05,0.05)*W*0.001;
+      p.vy=Math.sin(a)*s + rand(-0.10,0.10)*H*0.001;
+      p.life=rand(0.6,1.6);
+      p.t=0;
+      p.s=rand(0.6,1.3);
+    }
+  }
+
+  // separation prompts
+  let sepPending = false;
+  let sepType = null; // 'SRB' or 'CORE'
+  let sepWindow = 0;
+  let sepDeadline = 0;
+  let sepShownAt = 0;
+
+  // spawn tuning
+  let spawnAcc = 0;
+  let spawnRate = 0.85;
+
+  // control
+  let pointerDown = false;
+  let pointerId = null;
+  let pointerOffsetX = 0;
+
+  // ===== HUD =====
+  function updateHud(){
+    const alt = Math.floor(Math.min(altitude, 500));
+    if(hudAlt) hudAlt.textContent = `${alt} km`;
+      }
+
+  // ===== Houston comms (banda laterale) =====
+  const HOUSTON = [
+    "Houston: Telemetria nominale. Prosegui.",
+    "Houston: Guidance green. Continua ascesa.",
+    "Houston: Tieni il centro, piccoli detriti in arrivo.",
+    "Houston: Booster sep a breve. Stand by.",
+    "Houston: Nav update ricevuto. Traiettoria ok.",
+    "Houston: Systems green. Nessuna anomalia.",
+    "Houston: Debris field ahead. Evita e mantieni rotta.",
+    "Houston: Orion comm check. Loud and clear.",
+    "Houston: Max-Q passato. Buon lavoro.",
+    "Houston: Attenzione: frammenti di satellite sopra."
+  ];
+  let commTimer = 0;
+  let commHideTimer = 0;
+
+  function scheduleComm(){ commTimer = now() + rand(4.0, 8.5); }
+  function showComm(msg){
+    if(!commInner || !comm) return;
+    commInner.textContent = msg;
+    comm.classList.add('show');
+    if(commHideTimer) clearTimeout(commHideTimer);
+    commHideTimer = setTimeout(()=> comm.classList.remove('show'), 2400);
+  }
+  scheduleComm();
+
+  // ===== Input =====
+  function clientToCanvasX(cx){ return cx * DPR; }
+
+  function onPointerDown(e){
+    if(state===STATE.INTRO || state===STATE.GAMEOVER) return;
+    pointerDown = true;
+    pointerId = e.pointerId;
+    const x = clientToCanvasX(e.clientX);
+    pointerOffsetX = rocket.x - x;
+  }
+
+  function onPointerMove(e){
+    if(!pointerDown || e.pointerId!==pointerId) return;
+    const x = clientToCanvasX(e.clientX);
+    rocket.targetX = x + pointerOffsetX;
+  }
+
+  function onPointerUp(e){
+    if(e.pointerId!==pointerId) return;
+    pointerDown=false;
+    pointerId=null;
+  }
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointermove', onPointerMove, {passive:true});
+  window.addEventListener('pointerup', onPointerUp, {passive:true});
+  window.addEventListener('pointercancel', onPointerUp, {passive:true});
+
+  // ===== Toast (separation) =====
+  function showToast(type){
+    sepPending = true;
+    sepType = type;
+    state = STATE.SEPARATION;
+
+    sepShownAt = now();
+    sepWindow = type==='SRB' ? 2.6 : 2.2;
+    sepDeadline = sepShownAt + sepWindow;
+
+    toastTitle.textContent = (type==='SRB')
+      ? 'MESSAGGIO: SGANCIARE BOOSTER LATERALI'
+      : 'MESSAGGIO: SGANCIARE BOOSTER PRINCIPALE (CORE)';
+    toastDesc.textContent = (type==='SRB')
+      ? 'Finestra operativa: ~2.6s. Troppo presto o tardi = instabilità.'
+      : 'Finestra operativa: ~2.2s. Troppo tardi = traiettoria non nominale.';
+
+    toast.classList.add('show');
+    rocket.shake = 0.6;
+  }
+
+  function hideToast(){
+    toast.classList.remove('show');
+    sepPending = false;
+    sepType = null;
+  }
+
+  // ===== Overlays =====
+  let gameOverText = 'Collisione.';
+
+  function showOverlay(title, html, buttonLabel){
+    overlay.style.display = 'grid';
+    overlay.style.opacity = '0';
+    overlay.querySelector('.h1').textContent = title;
+    overlayCopy.innerHTML = html;
+    btnStart.textContent = buttonLabel;
+    requestAnimationFrame(()=>{ overlay.style.opacity = '1'; });
+  }
+
+  function getSuccessHtml(){
+    return `Missione compiuta.<br>La capsula Orion è in orbita attorno alla terra.`;
+  }
+
+  function endGame(txt){
+    gameOverText = txt || 'Missione fallita.';
+    state = STATE.GAMEOVER;
+    hideToast();
+    spawnParticles(2, rocket.x, rocket.y-rocket.h*0.18, 70, 1.5);
+    rocket.shake = 1.8;
+
+    setTimeout(() => {
+      showOverlay('FINE CORSA', `${gameOverText}`, 'RIPROVA');
+    }, 220);
+  }
+
+  function failSep(reason){
+    spawnParticles(2, rocket.x, rocket.y-rocket.h*0.2, 42, 1.2);
+    rocket.shake = 1.4;
+    endGame(`Separazione fallita: ${reason}`);
+  }
+
+  function doSeparation(){
+    if(!sepPending) return;
+    const t = now();
+
+    const ok = (t <= sepDeadline + 0.22);
+    const tooEarly = (t - sepShownAt) < 0.12;
+
+    if(tooEarly){ failSep('Troppo presto: comando non armato.'); return; }
+    if(!ok){ failSep('Troppo tardi: separazione non nominale.'); return; }
+
+    // success
+    spawnParticles(1, rocket.x, rocket.y-rocket.h*0.15, 26, 0.9);
+    rocket.shake = 1.0;
+
+    if(sepType==='SRB' && rocket.hasSRB){
+      const off = rocket.w*0.85;
+      spawnBooster('SRB_L', rocket.x - off, rocket.y - rocket.h*0.05, -1);
+      spawnBooster('SRB_R', rocket.x + off, rocket.y - rocket.h*0.05, +1);
+      rocket.hasSRB = false;
+
+      spawnRate += 0.45; // leggero aumento difficoltà dopo separazione SRB
+      speed += 0.18;
+      altitude = Math.min(500, altitude + 8);
+      hideToast();
+      state = STATE.ASCENT;
+
+    } else if(sepType==='CORE' && !rocket.coreSeparated){
+      spawnBooster('CORE', rocket.x, rocket.y - rocket.h*0.08, rand(-1,1));
+      rocket.coreSeparated = true;
+
+      capsuleMode = true;
+      capsuleStart = now();
+      capsuleEnd = capsuleStart + 15;
+      capsuleStartAlt = 460;
+
+      spawnRate = Math.max(spawnRate + 0.25, 1.6);
+      speed += 0.015;
+      // al momento dello sgancio del core vogliamo essere in quota ~460km
+      altitude = 460;
+
+      hideToast();
+      state = STATE.CAPSULE;
+
+    } else {
+      hideToast();
+      state = STATE.ASCENT;
+    }
+
+    updateHud();
+  }
+  btnSep.addEventListener('click', doSeparation);
+
+  // ===== Debris spawning =====
+  function allocDebris(){
+    return debris.find(d=>!d.active) || null;
+  }
+
+  function forceSpawnDebris(){
+    const d = allocDebris();
+    if(!d) return;
+
+    d.active = true;
+    d.kind = (Math.random() < 0.60) ? 0 : 2; // 0 rock, 2 satellite chunk
+    d.r = (d.kind===0 ? rand(16,34) : rand(18,32)) * DPR;
+
+    d.x = rand(d.r, W - d.r);
+    d.y = -rand(60, 160)*DPR;
+
+    const stageMulBase = capsuleMode ? 2.10 : (rocket.coreSeparated ? 1.55 : (rocket.hasSRB ? 1.05 : 1.25));
+    const stageMul = (!rocket.hasSRB && !rocket.coreSeparated && !capsuleMode) ? (stageMulBase*1.10) : stageMulBase; // più cattivo subito dopo SRB
+    const baseVy = (0.26 + rand(0,0.18)) * stageMul;
+
+    d.vy = baseVy * (H*0.001) * (1.0 + elapsed*0.02);
+    d.vx = rand(-0.12, 0.12) * (W*0.001) * (1.0 + elapsed*0.01);
+
+    d.spin = rand(-2.2, 2.2);
+    d.ang = rand(0, Math.PI*2);
+  }
+
+  // ===== Collision =====
+  function collides(d){
+    const dx = d.x - rocket.x;
+    const dy = d.y - (rocket.y - rocket.h*0.10);
+    const r = d.r + rocket.hitR;
+    return (dx*dx + dy*dy) <= r*r;
+  }
+
+  // ===== Background =====
+  const stars = Array.from({length: 120}, () => ({
+    x: Math.random(), y: Math.random(),
+    s: Math.random()*0.9 + 0.1,
+    tw: Math.random()*1.7 + 0.2,
+  }));
+
+  function drawEarth(t, a){
+    const R = Math.min(W,H)*0.58;
+    const ex = W*0.64;
+    const ey = H*1.10;
+
+    ctx.save();
+    ctx.globalAlpha = 0.55*a;
+    const glow = ctx.createRadialGradient(ex, ey, R*0.70, ex, ey, R*1.12);
+    glow.addColorStop(0,'rgba(120,170,255,0.22)');
+    glow.addColorStop(0.55,'rgba(80,140,255,0.12)');
+    glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(ex, ey, R*1.12, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    const body = ctx.createRadialGradient(ex-R*0.30, ey-R*0.52, R*0.18, ex, ey, R);
+    body.addColorStop(0,'rgba(60,120,255,0.78)');
+    body.addColorStop(0.45,'rgba(25,70,190,0.90)');
+    body.addColorStop(1,'rgba(5,10,25,0.98)');
+    ctx.save();
+    ctx.globalAlpha = 0.92*a;
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(ex, ey, R, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = 0.20*a;
+    ctx.fillStyle = 'rgba(255,255,255,1)';
+    for(let i=0;i<12;i++){
+      const ph = i*0.55;
+      const ang = (t*0.14 + ph);
+      const rx = ex + Math.cos(ang)*R*0.58;
+      const ry = ey + Math.sin(ang)*R*0.30;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, R*rand(0.06,0.13), R*rand(0.03,0.08), rand(-0.7,0.7), 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = 0.95*a;
+    const atm = ctx.createRadialGradient(ex, ey, R*0.90, ex, ey, R*1.05);
+    atm.addColorStop(0,'rgba(120,180,255,0)');
+    atm.addColorStop(0.70,'rgba(120,180,255,0.0)');
+    atm.addColorStop(0.84,'rgba(120,180,255,0.10)');
+    atm.addColorStop(0.94,'rgba(120,180,255,0.22)');
+    atm.addColorStop(1,'rgba(120,180,255,0.0)');
+    ctx.fillStyle = atm;
+    ctx.beginPath(); ctx.arc(ex, ey, R*1.05, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBackground(t){
+    ctx.save();
+    ctx.clearRect(0,0,W,H);
+
+    const atm = ctx.createRadialGradient(W*0.5, H*1.1, 0, W*0.5, H*1.1, Math.max(W,H)*0.95);
+    atm.addColorStop(0, 'rgba(60,120,255,0.20)');
+    atm.addColorStop(0.35,'rgba(25,70,190,0.10)');
+    atm.addColorStop(0.8,'rgba(10,15,35,0.0)');
+    ctx.fillStyle = atm;
+    ctx.fillRect(0,0,W,H);
+
+    for(const s of stars){
+      const px = s.x*W;
+      const py = s.y*H;
+      const tw = 0.55 + 0.45*Math.sin(t*s.tw + s.x*7.1);
+      ctx.globalAlpha = 0.35 + 0.55*tw;
+      ctx.fillStyle = 'rgba(230,240,255,1)';
+      const rr = (s.s*1.8 + (rocket.coreSeparated?0.4:0))*DPR;
+      ctx.fillRect(px, py, rr, rr);
+    }
+    ctx.globalAlpha = 1;
+
+    drawGlowCircle(ctx, W*0.18, H*0.22, Math.min(W,H)*0.23, 0.35);
+    drawGlowCircle(ctx, W*0.78, H*0.35, Math.min(W,H)*0.20, 0.28);
+
+    if(orbitCine){
+      const u = clamp((now()-orbitStart) / Math.max(0.001, (orbitEnd-orbitStart)), 0, 1);
+      const ease = u<0.5 ? 2*u*u : 1 - Math.pow(-2*u+2,2)/2;
+      drawEarth(t, ease);
+    }
+
+    ctx.restore();
+  }
+
+  // ===== Pad + tower arm separation =====
+  function drawPad(){
+    const yGround = rocket.padY + rocket.h*0.15;
+    ctx.save();
+
+    const haze = ctx.createLinearGradient(0, yGround-80*DPR, 0, yGround+140*DPR);
+    haze.addColorStop(0,'rgba(255,255,255,0)');
+    haze.addColorStop(0.35,'rgba(120,150,255,0.06)');
+    haze.addColorStop(1,'rgba(0,0,0,0.55)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, yGround-90*DPR, W, 240*DPR);
+
+    ctx.fillStyle = 'rgba(10,14,24,0.85)';
+    ctx.fillRect(0, yGround, W, H-yGround);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(W*0.08, yGround-18*DPR, W*0.84, 18*DPR);
+
+    const tx = W*0.18, tw = W*0.06, th = rocket.h*0.95;
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    roundRectPath(ctx, tx, yGround-th, tw, th, 10*DPR); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2*DPR;
+    for(let i=0;i<10;i++){
+      const yy = (yGround-th) + (i/10)*th;
+      ctx.beginPath();
+      ctx.moveTo(tx, yy);
+      ctx.lineTo(tx+tw, yy);
+      ctx.stroke();
+    }
+
+    const armY = rocket.y - rocket.h*0.27;
+    const armLen = W*0.20;
+    const gap = 14*DPR;
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    roundRectPath(ctx, tx+tw, armY-8*DPR, armLen, 16*DPR, 10*DPR); ctx.fill();
+
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(tx+tw+armLen-gap, armY-10*DPR, gap, 20*DPR);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillRect(tx+tw+armLen-gap, armY-10*DPR, 2*DPR, 20*DPR);
+    ctx.fillRect(tx+tw+armLen-2*DPR, armY-10*DPR, 2*DPR, 20*DPR);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillRect(tx+tw+armLen, armY-14*DPR, 10*DPR, 28*DPR);
+
+    ctx.restore();
+  }
+
+  // ===== Rocket drawing =====
+  function drawSLS(x,y,w,h, opts){
+    const hasSRB = opts.hasSRB;
+    const jitter = opts.shake ? (Math.sin(now()*32)*opts.shake + Math.sin(now()*19)*opts.shake*0.6) * DPR : 0;
+    x += jitter;
+    const yTop = y - h;
+    const cx = x;
+
+    ctx.save();
+
+    // Flames
+    if(opts.plume > 0){
+      const p = opts.plume;
+      const plumeH = h*0.22*(0.85+p*0.35);
+      const plumeW = w*0.55*(0.85+p*0.25);
+
+      const gx = ctx.createRadialGradient(cx, y+plumeH*0.08, 2*DPR, cx, y+plumeH*0.25, plumeW);
+      gx.addColorStop(0, 'rgba(255,255,255,0.85)');
+      gx.addColorStop(0.25,'rgba(255,210,120,0.58)');
+      gx.addColorStop(0.55,'rgba(255,120,60,0.22)');
+      gx.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle = gx;
+      ctx.beginPath();
+      ctx.ellipse(cx, y+plumeH*0.20, plumeW, plumeH, 0, 0, Math.PI*2);
+      ctx.fill();
+
+      if(hasSRB){
+        const off = w*0.76;
+        for(const sgn of [-1,1]){
+          const sx = cx + sgn*off;
+          const gg = ctx.createRadialGradient(sx, y+plumeH*0.10, 2*DPR, sx, y+plumeH*0.28, plumeW*0.72);
+          gg.addColorStop(0,'rgba(255,255,255,0.75)');
+          gg.addColorStop(0.32,'rgba(255,200,110,0.50)');
+          gg.addColorStop(0.72,'rgba(255,120,60,0.18)');
+          gg.addColorStop(1,'rgba(0,0,0,0)');
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.ellipse(sx, y+plumeH*0.24, plumeW*0.70, plumeH*0.92, 0, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+    }
+
+    const bodyW = w*0.56;
+    const bodyX = cx - bodyW/2;
+
+    const upperH = h*0.20;
+    const upperY = yTop + h*0.05;
+
+    const coreH = h*0.52;
+    const coreY = upperY + upperH;
+
+    const skirtH = h*0.13;
+    const skirtY = coreY + coreH;
+
+    // nose
+    const noseH = h*0.09;
+    const noseGrad = ctx.createLinearGradient(bodyX, yTop, bodyX+bodyW, yTop);
+    noseGrad.addColorStop(0,'rgba(255,255,255,0.75)');
+    noseGrad.addColorStop(0.5,'rgba(255,255,255,0.95)');
+    noseGrad.addColorStop(1,'rgba(255,255,255,0.70)');
+    ctx.fillStyle = noseGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx, yTop);
+    ctx.lineTo(bodyX+bodyW, yTop + noseH);
+    ctx.lineTo(bodyX, yTop + noseH);
+    ctx.closePath();
+    ctx.fill();
+
+    // upper stage
+    const upperGrad = ctx.createLinearGradient(bodyX, upperY, bodyX+bodyW, upperY);
+    upperGrad.addColorStop(0,'rgba(255,255,255,0.72)');
+    upperGrad.addColorStop(0.45,'rgba(255,255,255,0.92)');
+    upperGrad.addColorStop(1,'rgba(255,255,255,0.70)');
+    ctx.fillStyle = upperGrad;
+    roundRectPath(ctx, bodyX, upperY, bodyW, upperH, bodyW*0.32);
+    ctx.fill();
+
+    // core orange
+    const orangeGrad = ctx.createLinearGradient(bodyX, coreY, bodyX+bodyW, coreY);
+    orangeGrad.addColorStop(0,'rgba(205,112,40,0.70)');
+    orangeGrad.addColorStop(0.5,'rgba(232,130,50,0.96)');
+    orangeGrad.addColorStop(1,'rgba(185,95,30,0.72)');
+    ctx.fillStyle = orangeGrad;
+    roundRectPath(ctx, bodyX, coreY, bodyW, coreH, bodyW*0.22);
+    ctx.fill();
+
+    // skirt
+    const skirtGrad = ctx.createLinearGradient(bodyX, skirtY, bodyX+bodyW, skirtY);
+    skirtGrad.addColorStop(0,'rgba(240,245,255,0.62)');
+    skirtGrad.addColorStop(0.5,'rgba(255,255,255,0.88)');
+    skirtGrad.addColorStop(1,'rgba(235,240,255,0.62)');
+    ctx.fillStyle = skirtGrad;
+    roundRectPath(ctx, bodyX, skirtY, bodyW, skirtH, bodyW*0.18);
+    ctx.fill();
+
+    // SRBs
+    if(hasSRB){
+      const srbW = w*0.22;
+      const srbH = h*0.66;
+      const srbY = upperY + upperH*0.08;
+      const off = bodyW*0.78 + srbW*0.55;
+
+      for(const sgn of [-1,1]){
+        const sx = cx + sgn*off - srbW/2;
+        const g = ctx.createLinearGradient(sx, srbY, sx+srbW, srbY);
+        g.addColorStop(0,'rgba(250,252,255,0.62)');
+        g.addColorStop(0.55,'rgba(255,255,255,0.90)');
+        g.addColorStop(1,'rgba(240,245,255,0.62)');
+        ctx.fillStyle=g;
+        roundRectPath(ctx, sx, srbY, srbW, srbH, srbW*0.50);
+        ctx.fill();
+        ctx.fillStyle='rgba(0,0,0,0.25)';
+        ctx.fillRect(sx, srbY+srbH*0.12, srbW, srbH*0.06);
+        ctx.fillRect(sx, srbY+srbH*0.48, srbW, srbH*0.06);
+        ctx.fillRect(sx, srbY+srbH*0.80, srbW, srbH*0.06);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawOrionCapsule(x,y,w,h, shake){
+    const jitter = shake ? (Math.sin(now()*32)*shake + Math.sin(now()*19)*shake*0.6) * DPR : 0;
+    x += jitter;
+
+    ctx.save();
+    const capH = h*0.34;
+    const capW = w*0.42;
+    const capY = y - capH*0.55;
+
+    // service module
+    const smH = capH*0.34;
+    const smW = capW*0.98;
+    const smY = capY + capH*0.62;
+    const smGrad = ctx.createLinearGradient(x-smW/2, smY, x+smW/2, smY);
+    smGrad.addColorStop(0,'rgba(245,248,255,0.50)');
+    smGrad.addColorStop(0.5,'rgba(255,255,255,0.78)');
+    smGrad.addColorStop(1,'rgba(235,242,255,0.50)');
+    ctx.fillStyle = smGrad;
+    roundRectPath(ctx, x-smW/2, smY, smW, smH, smW*0.18);
+    ctx.fill();
+
+    // capsule
+    const capGrad = ctx.createLinearGradient(x-capW/2, capY, x+capW/2, capY);
+    capGrad.addColorStop(0,'rgba(255,255,255,0.68)');
+    capGrad.addColorStop(0.5,'rgba(255,255,255,0.92)');
+    capGrad.addColorStop(1,'rgba(240,245,255,0.68)');
+    ctx.fillStyle = capGrad;
+    ctx.beginPath();
+    ctx.moveTo(x, capY);
+    ctx.lineTo(x+capW/2, capY+capH*0.62);
+    ctx.lineTo(x+capW*0.36, capY+capH);
+    ctx.lineTo(x-capW*0.36, capY+capH);
+    ctx.lineTo(x-capW/2, capY+capH*0.62);
+    ctx.closePath();
+    ctx.fill();
+
+    // heatshield
+    ctx.fillStyle='rgba(20,22,30,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(x, capY+capH*0.98, capW*0.38, capH*0.10, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // window
+    ctx.fillStyle='rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, capY+capH*0.40, capW*0.12, capH*0.10, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawDetachedBooster(b){
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.rot);
+
+    const base = rocket.w;
+    if(b.kind==='SRB_L' || b.kind==='SRB_R'){
+      const w = base*0.22;
+      const h = rocket.h*0.62;
+      const g = ctx.createLinearGradient(-w/2, -h/2, w/2, -h/2);
+      g.addColorStop(0,'rgba(245,248,255,0.55)');
+      g.addColorStop(0.5,'rgba(255,255,255,0.85)');
+      g.addColorStop(1,'rgba(235,240,255,0.55)');
+      ctx.fillStyle=g;
+      roundRectPath(ctx, -w/2, -h/2, w, h, w*0.48);
+      ctx.fill();
+    } else {
+      const w = base*0.60;
+      const h = rocket.h*0.55;
+      const g = ctx.createLinearGradient(-w/2, -h/2, w/2, -h/2);
+      g.addColorStop(0,'rgba(205,112,40,0.55)');
+      g.addColorStop(0.5,'rgba(232,130,50,0.90)');
+      g.addColorStop(1,'rgba(185,95,30,0.55)');
+      ctx.fillStyle=g;
+      roundRectPath(ctx, -w/2, -h/2, w, h, w*0.16);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawDebris(d){
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(d.ang);
+
+    ctx.shadowColor = 'rgba(190,220,255,0.32)';
+    ctx.shadowBlur = 16*DPR;
+
+    if(d.kind===0){
+      const r = d.r;
+      ctx.fillStyle='rgba(235,245,255,0.30)';
+      ctx.beginPath();
+      ctx.moveTo(-r*1.00, -r*0.10);
+      ctx.lineTo(-r*0.55, -r*0.95);
+      ctx.lineTo(r*0.15, -r*0.85);
+      ctx.lineTo(r*0.95, -r*0.25);
+      ctx.lineTo(r*0.85, r*0.35);
+      ctx.lineTo(r*0.25, r*0.95);
+      ctx.lineTo(-r*0.75, r*0.70);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle='rgba(255,255,255,0.30)';
+      ctx.lineWidth=3*DPR;
+      ctx.stroke();
+
+      ctx.globalAlpha=0.55;
+      ctx.fillStyle='rgba(0,0,0,0.30)';
+      for(let i=0;i<4;i++){
+        const cx = rand(-r*0.45, r*0.45);
+        const cy = rand(-r*0.35, r*0.35);
+        const rx = rand(r*0.10, r*0.22);
+        const ry = rand(r*0.08, r*0.18);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, rand(-1,1), 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha=1;
+
+    } else {
+      const busW = d.r*1.05;
+      const busH = d.r*0.78;
+
+      ctx.fillStyle = 'rgba(120,170,255,0.18)';
+      roundRectPath(ctx, -busW*2.2, -busH*0.38, busW*1.7, busH*0.76, busH*0.22);
+      ctx.fill();
+      roundRectPath(ctx, busW*0.5, -busH*0.38, busW*1.7, busH*0.76, busH*0.22);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle='rgba(255,255,255,0.20)';
+      ctx.lineWidth=3*DPR;
+      roundRectPath(ctx, -busW*2.2, -busH*0.38, busW*1.7, busH*0.76, busH*0.22);
+      ctx.stroke();
+      roundRectPath(ctx, busW*0.5, -busH*0.38, busW*1.7, busH*0.76, busH*0.22);
+      ctx.stroke();
+
+      const bodyGrad = ctx.createLinearGradient(-busW/2, -busH/2, busW/2, busH/2);
+      bodyGrad.addColorStop(0,'rgba(255,255,255,0.28)');
+      bodyGrad.addColorStop(0.5,'rgba(245,252,255,0.18)');
+      bodyGrad.addColorStop(1,'rgba(0,0,0,0.20)');
+      ctx.fillStyle = bodyGrad;
+      roundRectPath(ctx, -busW/2, -busH/2, busW, busH, busH*0.25);
+      ctx.fill();
+
+      ctx.strokeStyle='rgba(255,255,255,0.26)';
+      ctx.lineWidth=3*DPR;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticle(p){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - (p.t/p.life));
+    const r = (3.5 + p.s*5.5)*DPR;
+    ctx.fillStyle = (p.kind===1) ? 'rgba(255,220,140,0.28)' : (p.kind===2) ? 'rgba(255,90,100,0.20)' : 'rgba(220,240,255,0.16)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, r, r*0.75, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ===== Render =====
+  function render(t){
+    drawBackground(t);
+
+    if(!orbitCine){
+      const streaks = clamp(speed*0.55, 0, 3.4);
+      ctx.save();
+      ctx.globalAlpha = 0.10 + 0.08*streaks;
+      ctx.strokeStyle = 'rgba(230,240,255,0.25)';
+      ctx.lineWidth = 2*DPR;
+      for(let i=0;i<Math.floor(10 + streaks*10);i++){
+        const x = rand(0,W);
+        const y = rand(0,H);
+        const len = rand(40, 120)*DPR*(0.6+streaks*0.25);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if(state===STATE.PAD || (state!==STATE.GAMEOVER && altitude < 22)){
+      drawPad();
+    }
+
+    if(!orbitCine){
+      for(const d of debris){
+        if(d.active) drawDebris(d);
+      }
+    }
+
+    for(const p of parts){
+      if(p.active) drawParticle(p);
+    }
+
+    if(!orbitCine){
+      for(const b of boosters){
+        drawDetachedBooster(b);
+      }
+    }
+
+    if(state!==STATE.INTRO){
+      if(orbitCine){
+        const u = clamp((now()-orbitStart) / Math.max(0.001,(orbitEnd-orbitStart)), 0, 1);
+        const ease = u<0.5 ? 2*u*u : 1 - Math.pow(-2*u+2,2)/2;
+        const sx = lerp(rocket.x, W*0.70, ease);
+        const sy = lerp(rocket.y, H*0.44, ease);
+        const rot = lerp(0.08, -0.06, ease) + Math.sin(now()*1.9)*0.02*(1-ease);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(rot);
+        ctx.translate(-sx, -sy);
+        drawOrionCapsule(sx, sy, rocket.w*lerp(1.0,0.82,ease), rocket.h*lerp(1.0,0.82,ease), rocket.shake*0.15);
+        ctx.restore();
+
+        // orbit trail
+        ctx.save();
+        ctx.globalAlpha = 0.08 + 0.22*ease;
+        ctx.strokeStyle = 'rgba(180,210,255,0.22)';
+        ctx.lineWidth = 3*DPR;
+        ctx.beginPath();
+        ctx.arc(W*0.64, H*1.10, Math.min(W,H)*0.58*1.02, -1.72, -1.18);
+        ctx.stroke();
+        ctx.globalAlpha = 0.10 + 0.28*ease;
+        ctx.lineWidth = 1.5*DPR;
+        ctx.beginPath();
+        ctx.arc(W*0.64, H*1.10, Math.min(W,H)*0.58*1.06, -1.72, -1.18);
+        ctx.stroke();
+        ctx.restore();
+
+      } else if(capsuleMode){
+        drawOrionCapsule(rocket.x, rocket.y, rocket.w, rocket.h, rocket.shake);
+
+      } else {
+        drawSLS(rocket.x, rocket.y, rocket.w, rocket.h, {
+          hasSRB: rocket.hasSRB,
+          shake: rocket.shake,
+          plume: rocket.plume,
+        });
+      }
+    }
+
+    if(sepPending){
+      const remain = clamp((sepDeadline - now()) / sepWindow, 0, 1);
+      const cx = W*0.5;
+      const cy = H*0.18;
+      const R = Math.min(W,H)*0.07;
+      ctx.save();
+      ctx.lineWidth = 10*DPR;
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = remain > 0.35 ? 'rgba(67,255,154,0.35)' : 'rgba(255,77,87,0.40)';
+      ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI/2, -Math.PI/2 + Math.PI*2*remain); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ===== Progression triggers =====
+  function maybeTriggerSeparation(){
+    if(sepPending || capsuleMode || orbitCine) return;
+    if(rocket.hasSRB && elapsed > 13 && altitude > 18){
+      showToast('SRB');
+      return;
+    }
+    if(!rocket.hasSRB && !rocket.coreSeparated && elapsed > 28 && altitude > 55){
+      showToast('CORE');
+      return;
+    }
+  }
+
+  // ===== Reset =====
+  function resetGame(){
+    setRocketSize();
+
+    state = STATE.PAD;
+    t0 = now();
+    elapsed = 0;
+    altitude = 0;
+    speed = 0;
+
+    spawnAcc = 0;
+    spawnRate = 0.85;
+
+    capsuleMode = false;
+    capsuleStart = 0;
+    capsuleEnd = 0;
+    capsuleStartAlt = 0;
+
+    orbitCine = false;
+    orbitStart = 0;
+    orbitEnd = 0;
+
+    rocket.x = W*0.5;
+    rocket.targetX = rocket.x;
+    rocket.y = rocket.padY;
+    rocket.hasSRB = true;
+    rocket.coreSeparated = false;
+    rocket.shake = 0;
+    rocket.plume = 0;
+
+    sepPending = false;
+    sepType = null;
+
+    for(const d of debris) d.active=false;
+    for(const p of parts) p.active=false;
+    boosters.length = 0;
+
+    if(comm) comm.classList.remove('show');
+    scheduleComm();
+
+    updateHud();
+  }
+
+  // ===== Main loop =====
+  let lastT = now();
+  function tick(){
+    const t = now();
+    const dt = Math.min(0.033, t - lastT);
+    lastT = t;
+
+    if(state!==STATE.INTRO){
+      elapsed = t - t0;
+    }
+
+    // PAD
+    if(state===STATE.PAD){
+      rocket.targetX = clamp(rocket.targetX, rocket.w*0.8, W-rocket.w*0.8);
+      rocket.x = lerp(rocket.x, rocket.targetX, 0.18);
+
+      rocket.plume = lerp(rocket.plume, 0.0, 0.08);
+      rocket.shake = lerp(rocket.shake, 0.0, 0.08);
+
+      if(elapsed > 0.35){
+        rocket.plume = lerp(rocket.plume, 1.0, 0.10);
+        rocket.shake = lerp(rocket.shake, 0.65, 0.08);
+      }
+      if(elapsed > 1.6){
+        state = STATE.ASCENT;
+      }
+      speed = lerp(speed, 0.35, 0.04);
+      altitude = lerp(altitude, 3.2, 0.025);
+    }
+
+    // ASCENT / SEPARATION / CAPSULE
+    if(!orbitCine && (state===STATE.ASCENT || state===STATE.SEPARATION || state===STATE.CAPSULE)){
+      rocket.targetX = clamp(rocket.targetX, rocket.w*0.8, W-rocket.w*0.8);
+      rocket.x = lerp(rocket.x, rocket.targetX, 0.20);
+
+      const baseY = H*(rocket.coreSeparated ? 0.72 : 0.76);
+      rocket.y = lerp(rocket.y, baseY, 0.06);
+
+      const stageBoost = capsuleMode ? 2.10 : (rocket.coreSeparated ? 1.55 : (rocket.hasSRB ? 1.10 : 1.28));
+      const targetSpd = (0.55 + elapsed*0.035) * stageBoost;
+      speed = lerp(speed, targetSpd, 0.03);
+
+      // quota: progressiva. In capsule-mode deve arrivare a 500km ESATTAMENTE a fine timer (15s).
+      if(capsuleMode){
+        const u = clamp((now() - capsuleStart) / 15, 0, 1);
+        altitude = capsuleStartAlt + (500 - capsuleStartAlt) * u;
+      } else {
+        altitude += (speed*dt*9.5);
+        // Evita di "toccare" 500km prima della fase capsula: lasciamo margine.
+        if(altitude > 460) altitude = 460;
+        // progressione più lenta e stabile
+        if(altitude < 0) altitude = 0;
+      }
+
+      rocket.plume = lerp(rocket.plume, capsuleMode ? 0.10 : 1.0, 0.06);
+      rocket.shake = lerp(rocket.shake, sepPending ? 0.8 : 0.35, 0.05);
+
+      spawnRate = clamp(spawnRate + dt*0.008, 0.4, capsuleMode ? 1.4 : 2.8);
+      const orbitBonus = capsuleMode ? 0.08 : (rocket.coreSeparated ? 0.10 : 0.0);
+
+      spawnAcc += dt * (spawnRate + orbitBonus);
+      const cap = capsuleMode ? 1.6 : 2.4;
+      while(spawnAcc > 1){
+        spawnAcc -= 1;
+        forceSpawnDebris();
+        if(elapsed > 22 && Math.random() < (capsuleMode ? 0.12 : 0.30)) forceSpawnDebris();
+        if(elapsed > 32 && Math.random() < (capsuleMode ? 0.70 : 0.28)) forceSpawnDebris();
+        if(spawnRate > cap) break;
+      }
+
+      maybeTriggerSeparation();
+
+      if(sepPending && t > sepDeadline + 0.25){
+        failSep('timeout: nessun comando.');
+      }
+
+      // End capsule sprint -> cinematic + success overlay
+      if(capsuleMode && (now() >= capsuleEnd)){
+        hideToast();
+
+        // la missione finisce col timer: a questo punto la quota deve essere 500km.
+        altitude = 500;
+        updateHud();
+
+        for(const d of debris) d.active = false;
+        boosters.length = 0;
+
+        capsuleMode = false;
+        orbitCine = true;
+        orbitStart = now();
+        orbitEnd = orbitStart + 3.6;
+        rocket.shake = 0.10;
+        rocket.plume = 0.0;
+
+        setTimeout(() => {
+          orbitCine = false;
+          state = STATE.GAMEOVER;
+          showOverlay('MISSIONE COMPIUTA', getSuccessHtml(), 'CONTINUA');
+        }, 3600);
+      }
+    }
+
+    // debris update + collisions
+    if(!orbitCine && (state===STATE.ASCENT || state===STATE.SEPARATION || state===STATE.CAPSULE)){
+      for(const d of debris){
+        if(!d.active) continue;
+        d.x += d.vx * (W*0.05) * dt;
+        const yMul = (state===STATE.CAPSULE) ? (H*0.20) : (H*0.90);
+        d.y += d.vy * yMul * dt;
+        d.ang += d.spin * ((state===STATE.CAPSULE)?0.55:1.0) * dt;
+
+        if(d.x < -d.r) d.x = W + d.r;
+        if(d.x > W + d.r) d.x = -d.r;
+
+        if(d.y > H + 160*DPR){
+          d.active=false;
+          continue;
+        }
+
+        if(collides(d)){
+          d.active=false;
+          endGame('Collisione con detriti: missione abortita.');
+          break;
+        }
+      }
+    }
+
+    // particles update
+    for(const p of parts){
+      if(!p.active) continue;
+      p.t += dt;
+      p.x += p.vx * (W*0.40) * dt;
+      p.y += p.vy * (H*0.40) * dt;
+      p.vx *= (1 - dt*0.9);
+      p.vy *= (1 - dt*0.9);
+      if(p.t >= p.life) p.active=false;
+    }
+
+    // boosters update
+    for(let i=boosters.length-1;i>=0;i--){
+      const b = boosters[i];
+      b.life -= dt;
+      b.x += b.vx * (W*0.70) * dt;
+      b.y += b.vy * (H*0.70) * dt + dt*(H*0.03);
+      b.rot += b.vr * dt;
+      b.vx *= (1 - dt*0.55);
+      b.vy *= (1 - dt*0.55);
+      if(b.life <= 0 || b.y > H + 300*DPR) boosters.splice(i,1);
+    }
+
+    if(state!==STATE.INTRO){
+      updateHud();
+
+      // Houston: ogni tanto, solo durante gameplay e non durante cinematic/overlay
+      if(overlay.style.display === 'none' && !orbitCine && state!==STATE.GAMEOVER){
+        if(now() >= commTimer){
+          showComm(HOUSTON[Math.floor(Math.random()*HOUSTON.length)]);
+          scheduleComm();
+        }
+      }
+    }
+
+    render(t);
+    requestAnimationFrame(tick);
+  }
+
+  // ===== Start / Continue / Retry =====
+  function restoreIntroCopy(){
+    overlay.querySelector('.h1').textContent = 'SLS Launch Dodge — “GO/NO-GO Arcade”';
+    overlayCopy.innerHTML =
+      `Trascina il razzo con il dito (o col mouse) per schivare <b>rocce</b> e <b>pezzi di satellite</b>.<br>
+       Quando appare un messaggio di separazione, premi <span class="kbd">SGANCIA</span> entro la finestra giusta.`;
+  }
+
+  btnStart.addEventListener('click', () => {
+  const label = (btnStart.textContent || '').trim().toUpperCase();
+  if (label.includes('CONTINUA')) {
+    if (parent && parent.postMessage) parent.postMessage({ type:'nav', target:'mission5' }, '*');
+    return;
+  }
+  overlay.style.display = 'none';
+  overlay.style.opacity = '1';
+  restoreIntroCopy();
+  btnStart.textContent = 'AVVIA LANCIO';
+  resetGame();
+});
+
+  // ===== Lightweight tests (console) =====
+  function runTests(){
+    const assert = (cond, msg) => { if(!cond) throw new Error('TEST FAIL: ' + msg); };
+
+    assert(typeof btnStart !== 'undefined', 'btnStart exists');
+    assert(Object.values(STATE).includes(STATE.CAPSULE), 'STATE enum contains CAPSULE');
+    assert(typeof render === 'function', 'render() exists');
+    assert(typeof tick === 'function', 'tick() exists');
+    assert(typeof getSuccessHtml === 'function', 'getSuccessHtml() exists');
+
+    const s = getSuccessHtml();
+    assert(s.includes('Orion') && s.toLowerCase().includes('orbita'), 'Success html contains Orion + orbita');
+    assert(!s.includes('Punteggio') && !s.includes('Best'), 'Success html has no score/best');
+
+    assert(!!hudAlt, 'HUD element hudAlt exists');
+    assert(!document.getElementById('hudSpd'), 'No speed HUD (km/s)');
+    assert(comm && commInner, 'Houston comm elements exist');
+    assert(typeof updateHud === 'function', 'updateHud exists');
+
+    // sanity: template literals not broken
+    updateHud();
+
+    console.log('[TEST] OK');
+  }
+  runTests();
+
+  // start loop
+  state = STATE.INTRO;
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
+</template>
+
+
+<template id="tpl-mission5"><!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Artemis Final Window – Preview</title>
+  <style>
+    :root{
+      --bg0:#050914;
+      --bg1:#0b1430;
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.72);
+      --accent:#7cf0ff;
+      --accent2:#b8ff6a;
+      --shadow: 0 18px 45px rgba(0,0,0,.55);
+    }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:
+        radial-gradient(1200px 800px at 50% 10%, rgba(124,240,255,.12), transparent 60%),
+        radial-gradient(900px 700px at 20% 85%, rgba(184,255,106,.12), transparent 60%),
+        linear-gradient(180deg, #02040b, #060a16);
+      color: rgba(255,255,255,.9);
+    }
+
+    .artemis-overlay{
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background:
+        radial-gradient(1200px 800px at 50% 15%, rgba(124,240,255,.12), transparent 60%),
+        radial-gradient(900px 600px at 20% 85%, rgba(184,255,106,.10), transparent 55%),
+        linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,.78));
+      z-index: 9999;
+    }
+    .artemis-overlay.is-hidden{ display:none; }
+
+    .artemis-card{
+      width: min(520px, 100%);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, #0f1a33, #0b1428);
+    }
+
+    .artemis-scene{
+      position: relative;
+      height: 240px;
+      background:
+        radial-gradient(900px 300px at 50% 120%, rgba(124,240,255,.20), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+
+    .artemis-content{ padding: 18px 18px 16px; color: var(--text); }
+
+    .title{
+      margin: 0 0 12px;
+      font: 900 20px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+
+    .lead{
+      margin: 0 0 14px;
+      color: rgba(255,255,255,.90);
+      font: 650 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+
+    .steps{
+      margin: 0 0 16px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+    }
+    .steps .label{
+      font: 850 12px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      letter-spacing: .35px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.86);
+      margin-bottom: 8px;
+    }
+    .steps ul{
+      margin: 0;
+      padding-left: 18px;
+      color: rgba(255,255,255,.76);
+      font: 650 13px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+    .steps li{ margin: 6px 0; }
+
+    .cta{
+      padding: 0 18px 18px;
+      text-align:center;
+      font-weight:900;
+      font-size:15px;
+      letter-spacing:.3px;
+    }
+
+    .note{
+      text-align: center;
+      color: rgba(255,255,255,.62);
+      font: 650 12px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      padding: 0 18px 18px;
+    }
+
+    
+    .twinkle{ animation: twinkle 3.2s ease-in-out infinite; }
+    .twinkle.d2{ animation-duration: 4.4s; opacity:.9; }
+    .twinkle.d3{ animation-duration: 2.7s; opacity:.7; }
+    @keyframes twinkle{ 0%,100%{ opacity:.55; } 50%{ opacity:1; } }
+
+    
+  </style>
+</head>
+<body>
+
+  <div class="artemis-overlay" id="artemisFinal" aria-hidden="false">
+    <div class="artemis-card" role="dialog" aria-modal="true" aria-labelledby="artemisTitle">
+      <div class="artemis-scene">
+
+        
+
+        <svg viewBox="0 0 520 240" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g opacity="0.95">
+            <circle class="twinkle" cx="60" cy="40" r="1.2" fill="white"/>
+            <circle class="twinkle d2" cx="120" cy="78" r="1.6" fill="white"/>
+            <circle class="twinkle d3" cx="190" cy="32" r="1.1" fill="white"/>
+            <circle class="twinkle" cx="280" cy="55" r="1.4" fill="white"/>
+            <circle class="twinkle d2" cx="360" cy="26" r="1.2" fill="white"/>
+            <circle class="twinkle d3" cx="450" cy="64" r="1.6" fill="white"/>
+          </g>
+
+          <defs>
+            <!-- Ocean shading -->
+            <radialGradient id="earthOcean" cx="38%" cy="32%" r="72%">
+              <stop offset="0%" stop-color="#8be8ff"/>
+              <stop offset="45%" stop-color="#1b79ff"/>
+              <stop offset="100%" stop-color="#071a46"/>
+            </radialGradient>
+
+            <!-- Day/night terminator + vignette -->
+            <radialGradient id="earthShade" cx="25%" cy="30%" r="85%">
+              <stop offset="0%" stop-color="rgba(0,0,0,0)"/>
+              <stop offset="62%" stop-color="rgba(0,0,0,0)"/>
+              <stop offset="100%" stop-color="rgba(0,0,0,.55)"/>
+            </radialGradient>
+
+            <!-- Atmosphere glow -->
+            <radialGradient id="earthAtmo" cx="50%" cy="50%" r="60%">
+              <stop offset="55%" stop-color="rgba(124,240,255,0)"/>
+              <stop offset="78%" stop-color="rgba(124,240,255,.30)"/>
+              <stop offset="100%" stop-color="rgba(124,240,255,0)"/>
+            </radialGradient>
+
+            <clipPath id="earthClip">
+              <circle cx="210" cy="150" r="72"/>
+            </clipPath>
+
+            <!-- Subtle ocean texture -->
+            <filter id="oceanNoise" x="-30%" y="-30%" width="160%" height="160%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" result="n"/>
+              <feColorMatrix in="n" type="matrix" values="
+                0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 .18 0" result="a"/>
+            </filter>
+
+            <!-- Cloud texture (procedural, space-like) -->
+            <filter id="cloudNoise" x="-30%" y="-30%" width="160%" height="160%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="4" seed="11" result="t"/>
+              <feColorMatrix in="t" type="matrix" values="
+                1 0 0 0 0
+                0 1 0 0 0
+                0 0 1 0 0
+                0 0 0 .55 0" result="tt"/>
+              <feGaussianBlur in="tt" stdDeviation="0.6"/>
+            </filter>
+
+            <!-- Soft specular highlight -->
+            <radialGradient id="spec" cx="30%" cy="28%" r="45%">
+              <stop offset="0%" stop-color="rgba(255,255,255,.22)"/>
+              <stop offset="55%" stop-color="rgba(255,255,255,.06)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+            </radialGradient>
+          </defs>
+
+          <!-- EARTH (more realistic: continents + clouds + shading) -->
+          <g clip-path="url(#earthClip)">
+            <!-- Ocean -->
+            <circle cx="210" cy="150" r="72" fill="url(#earthOcean)"/>
+            <!-- Ocean texture -->
+            <rect x="138" y="78" width="144" height="144" filter="url(#oceanNoise)" opacity="0.35"/>
+
+            <!-- Continents (stylized but "space-like") -->
+            <g opacity="0.98">
+              <!-- Africa + Europe-ish -->
+              <path d="M214 112
+                       c10 2 18 8 20 16
+                       c2 9-4 14-7 18
+                       c-4 5-2 10 2 14
+                       c5 6 2 14-6 18
+                       c-11 6-22 0-25-8
+                       c-3-8 2-14 4-18
+                       c3-6-2-10-6-14
+                       c-6-6-6-22 18-26z"
+                    fill="#3aa96f"/>
+              <path d="M232 98
+                       c10 1 16 5 18 10
+                       c2 6-3 10-9 10
+                       c-7 0-10-3-12-6
+                       c-3-5-1-12 3-14z"
+                    fill="#58c07c"/>
+
+              <!-- South America-ish -->
+              <path d="M178 132
+                       c8-8 18-10 24-4
+                       c6 6 1 12-3 16
+                       c-5 5-3 10 0 14
+                       c3 4 1 10-5 14
+                       c-7 5-16 2-20-5
+                       c-5-8-3-17 4-23
+                       c3-3 3-8 0-12
+                       c-3-5-3-8 0-10z"
+                    fill="#2f9d63"/>
+
+              <!-- North America-ish -->
+              <path d="M164 106
+                       c10-8 24-6 30 3
+                       c4 7-2 12-10 14
+                       c-7 2-10 6-10 10
+                       c0 6-7 10-14 8
+                       c-8-3-10-14 4-35z"
+                    fill="#49b875"/>
+
+              <!-- Asia-ish -->
+              <path d="M250 118
+                       c10-8 24-8 34 0
+                       c8 6 10 14 4 18
+                       c-7 5-12 2-18 2
+                       c-8 0-10 4-12 8
+                       c-3 8-14 10-20 4
+                       c-7-7-1-24 12-32z"
+                    fill="#36a66b"/>
+
+              <!-- deserts highlight -->
+              <path d="M214 134
+                       c9-2 14 2 16 6
+                       c2 5-2 10-8 10
+                       c-6 0-10-3-10-7
+                       c0-4 1-7 2-9z"
+                    fill="rgba(210,190,120,.35)"/>
+            </g>
+
+            <!-- Clouds (soft bands + procedural texture) -->
+            <g opacity="0.22" fill="#ffffff">
+              <path d="M170 150c10-8 22-8 30-2c6 4 12 3 18-1c9-6 18-5 24 1c6 6 5 14-2 18c-9 5-20 4-28-2c-5-4-10-4-16-1c-10 5-22 2-26-5c-4-6-2-8 0-8z"/>
+              <path d="M232 168c8-6 18-6 26-1c6 4 11 4 16 1c7-4 14-3 18 2c4 5 3 11-2 14c-7 4-16 3-22-2c-4-3-8-3-12-1c-8 4-18 2-22-4c-3-4-3-7-2-9z"/>
+            </g>
+            <rect x="138" y="78" width="144" height="144" filter="url(#cloudNoise)" opacity="0.18"/>
+
+            <!-- Polar caps (tiny, subtle) -->
+            <path d="M196 92c10-8 26-8 36 0c-4 6-10 10-18 11c-8-1-14-5-18-11z" fill="rgba(255,255,255,.22)"/>
+            <path d="M196 208c10 8 26 8 36 0c-4-6-10-10-18-11c-8 1-14 5-18 11z" fill="rgba(255,255,255,.18)"/>
+
+            <!-- Specular highlight -->
+            <circle cx="196" cy="128" r="56" fill="url(#spec)"/>
+
+            <!-- Shading -->
+            <rect x="138" y="78" width="144" height="144" fill="url(#earthShade)"/>
+          </g>
+
+          <!-- Atmosphere ring (outside clip) -->
+          <circle cx="210" cy="150" r="82" fill="url(#earthAtmo)"/>
+          <circle cx="210" cy="150" r="86" fill="none" stroke="rgba(124,240,255,.18)" stroke-width="2"/>
+          <ellipse cx="210" cy="150" rx="120" ry="58" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2" stroke-dasharray="6 8"/>
+
+          <!-- Orbiting capsule: ONLY cone, always inside the viewBox and exactly on the dashed ellipse -->
+          <g id="capsule" transform="translate(330,150)">
+            <g transform="scale(0.30)">
+              <path d="M8,-16 L34,0 L8,16 Q2,0 8,-16 Z"
+                    fill="rgba(255,255,255,.98)"
+                    stroke="rgba(255,255,255,.95)"
+                    stroke-width="2.2"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="artemis-content">
+        <h2 class="title" id="artemisTitle">
+          Ora fai parte della generazione ARTEMIS
+        </h2>
+
+        <p class="lead">
+          Orion ora è pronta per accendere i motori verso la Luna.<br>
+          Sei ufficialmente candidato alle prossime missioni.
+        </p>
+
+        <div class="steps">
+          <div class="label">Prossimi step</div>
+          <ul>
+            <li>Viaggio translunare</li>
+            <li>Inserzione in orbita</li>
+            <li>Rientro atmosferico controllato</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cta">
+        Inviami su WhatsApp il messaggio: <span style="color:var(--accent2)">“LunarGateway”</span> per procedere alle prossime sfide.
+      </div>
+
+      <div class="note">
+        Nuove missioni in arrivo. Preparati: le prossime sfide non perdonano.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Animazione su ellisse: x = cx + rx*cos(t), y = cy + ry*sin(t)
+    // Così la capsula segue DAVVERO la linea tratteggiata e resta sempre dentro lo schermo.
+    (function startOrbit(){
+      const cx = 210, cy = 150;
+      const rx = 120, ry = 58;
+      const periodMs = 6800; // un giro completo
+      const el = document.getElementById('capsule');
+      if (!el) return;
+
+      function tick(now){
+        const t = (now % periodMs) / periodMs * Math.PI * 2;
+        const x = cx + rx * Math.cos(t);
+        const y = cy + ry * Math.sin(t);
+        // Piccola rotazione per dare dinamica, ma senza uscire dall'orbita
+        const rot = (t * 180 / Math.PI) + 90;
+        el.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+
+    function hideArtemisFinal(){
+      const overlay = document.getElementById('artemisFinal');
+      if (!overlay) return;
+      overlay.classList.add('is-hidden');
+      overlay.setAttribute('aria-hidden','true');
+    }
+  </script>
+</body>
+</html>
+</template>
+<script>
+(() => {
+  const scenes = ["intro","mission3","mission4","mission5","end"];
+  const els = Object.fromEntries(scenes.map(s => [s, document.getElementById("scene-"+s)]));
+
+  function load(scene) {
+    const frame = document.getElementById("frame-"+scene);
+    if (!frame || frame.srcdoc) return;
+    const tpl = document.getElementById("tpl-"+scene);
+    if (tpl) frame.srcdoc = tpl.innerHTML;
+  }
+
+  function goTo(scene) {
+    if (!els[scene]) return;
+    load(scene);
+    for (const s of scenes) els[s].classList.toggle("active", s === scene);
+  }
+
+  window.Game = { goTo };
+  load("intro");
+
+  window.addEventListener("message", (ev) => {
+    const d = ev.data || {};
+    if (d.type === "nav" && typeof d.target === "string") {
+      const t = d.target;
+      if (t === "mission3") goTo("mission3");
+      else if (t === "mission4") goTo("mission4");
+      else if (t === "mission5") goTo("mission5");
+      else if (t === "end") goTo("end");
+      else if (t === "intro") goTo("intro");
+    }
+  });
+
+  document.getElementById("btnReplay").addEventListener("click", () => goTo("intro"), {passive:true});
+})();
+</script>
+</body>
+</html>
